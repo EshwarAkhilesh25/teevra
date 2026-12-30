@@ -26,6 +26,11 @@ export type Shot = { x: number; z: number; distance: number; tilt: number; turn:
 
 type Options = { labels: HTMLElement; still: boolean; onPick?: (picked: Picked) => void };
 
+const remember = {
+  get: () => { try { return localStorage.getItem("teevra.modesty"); } catch { return null; } },
+  set: (value: number) => { try { localStorage.setItem("teevra.modesty", String(value)); } catch { /* Then it is found out again. */ } },
+};
+
 /** Draws the city and everything that moves in it. Knows nothing about rides or people. */
 export class CityScene {
   private renderer: THREE.WebGLRenderer;
@@ -40,6 +45,8 @@ export class CityScene {
   private resized: ResizeObserver;
   private sharpness = Math.min(devicePixelRatio, innerWidth < 720 ? 1.6 : 1.75);
   private slowness: number[] = [];
+  /** How much beauty this device has given up so far. Remembered, so that it starts smoothly next time. */
+  private modesty = Number(remember.get() ?? 0);
 
   private cars = new Map<number, Moving>();
   private lastFrame = 0;
@@ -73,22 +80,27 @@ export class CityScene {
   private pace = 2.6;
   private drift = 0;
   private padding = [0, 0];
+  /** Names on the map stay below this line, where something else is written. */
+  clearTop = 0;
+  /** What should stay in view, until the camera has something else to do. */
+  private framed: number[] | null = null;
 
   constructor(private canvas: HTMLCanvasElement, private city: CityMap, private options: Options) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
     this.scene.add(new THREE.Mesh(new THREE.SphereGeometry(2200, 32, 20), look.sky()));
     this.build();
     this.controls = new MapControls(this.camera, canvas);
-    Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.08, minDistance: 22, maxDistance: 760, minPolarAngle: 0.1, maxPolarAngle: 1.36, zoomToCursor: true });
+    Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.08, minDistance: 22, maxDistance: 1500, minPolarAngle: 0.1, maxPolarAngle: 1.36, zoomToCursor: true });
     this.controls.addEventListener("start", () => {
-      this.goal = null;
+      this.goal = this.framed = null;
       this.leading = false;
       this.drift = 0;
       this.canvas.dispatchEvent(new Event("moved"));
     });
     this.place({ x: 0, z: 40, distance: 620, tilt: 0.7, turn: 0 });
     if (options.still) look.uniforms.rise.value = 1;
-    this.light();
+    if (this.modesty === 0) this.light();
+    this.sharpness = Math.max(1, this.sharpness - Math.max(0, this.modesty - 1) * 0.35);
     this.resized = new ResizeObserver(() => this.resize());
     this.resized.observe(canvas.parentElement!);
     this.resize();
@@ -580,7 +592,9 @@ export class CityScene {
     }
     if (!junctions || junctions.length < 2) return;
     const points = junctions.map((j) => [this.X(this.city.x(j)), this.Z(this.city.y(j))] as [number, number]);
-    const geometry = this.band(points, 1.9, 0.6);
+    // From far above, a line of its true width would disappear.
+    const far = this.goal?.distance ?? this.camera.position.distanceTo(this.controls.target);
+    const geometry = this.band(points, Math.max(1.9, far / 105), 0.6);
     const uv = geometry.getAttribute("uv");
     const paint = look.route(uv.getX(uv.count - 1));
     paint.side = THREE.DoubleSide;
@@ -637,6 +651,7 @@ export class CityScene {
   /** Glides to a shot. With `drift`, it then goes on circling slowly. */
   fly(shot: Shot, pace = 2.6, drift = 0) {
     this.goal = { ...shot };
+    this.framed = null;
     this.pace = pace;
     this.drift = this.options.still ? 0 : drift;
     this.leading = false;
@@ -662,6 +677,7 @@ export class CityScene {
   /** Lets the camera drive along again after somebody has looked elsewhere. */
   lead() {
     this.leading = this.following !== null;
+    this.framed = null;
     this.pace = 2.2;
     this.goal = null;
     this.drift = 0;
@@ -673,9 +689,19 @@ export class CityScene {
     const box = new THREE.Box3();
     for (const j of junctions) box.expandByPoint(this.spot(j));
     const [middle, size] = [box.getCenter(new THREE.Vector3()), box.getSize(new THREE.Vector3())];
-    const free = [Math.max(0.3, 1 - this.padding[0] / innerWidth), Math.max(0.3, 1 - this.padding[1] / innerHeight)];
-    const distance = Math.max(95, Math.min(740, Math.max((size.x + 30) / (this.camera.aspect * free[0]), (size.z + 34) / free[1] * 0.95) * 1.32));
-    this.fly({ x: middle.x, z: middle.z, distance, tilt: 0.62, turn: 0 }, 2.4);
+    const { clientWidth: width, clientHeight: height } = this.canvas;
+    const [left, bottom] = this.padding;
+    // The names of the places stand above their pins, so there has to be more room at the top.
+    const [above, around] = [64, 26];
+    const free = { x: Math.max(120, width - left - 124), y: Math.max(90, height - bottom - above - around) };
+    const tilt = bottom > height * 0.4 ? 0.34 : 0.62;
+    // How many units of the scene fit into the height of the screen, for each unit of distance.
+    const reach = 2 * Math.tan((this.camera.fov * Math.PI) / 360);
+    const distance = Math.max(80, Math.min(1500, Math.max(((size.x / free.x) * height) / reach, ((size.z * Math.cos(tilt)) / free.y) * height / reach) * 1.2));
+    // Moves the middle up a little, by a part of what the names need.
+    const lift = (((above - around) / 5) * reach * distance) / height / Math.cos(tilt);
+    this.fly({ x: middle.x, z: middle.z - lift, distance, tilt, turn: 0 }, 2.4);
+    this.framed = junctions;
   }
 
   overview() {
@@ -687,6 +713,8 @@ export class CityScene {
     if (this.padding[0] === left && this.padding[1] === bottom) return;
     this.padding = [left, bottom];
     this.frameCamera();
+    // A panel that grows would otherwise cover what we wanted to show.
+    if (this.framed) this.frameJunctions(this.framed);
   }
 
   private pick(event: PointerEvent) {
@@ -739,6 +767,10 @@ export class CityScene {
       this.moveTrains(seconds);
       this.bridge?.(look.uniforms.time.value);
     }
+    // From far above, the haze would swallow everything.
+    const far = this.camera.position.distanceTo(this.controls.target);
+    look.uniforms.fogNear.value = Math.max(330, far * 1.02);
+    look.uniforms.fogFar.value = Math.max(980, far * 2.1);
     this.moveCars();
     this.moveEffects(now, seconds);
     this.moveCamera(seconds);
@@ -750,16 +782,17 @@ export class CityScene {
 
   /** Gives up beauty for smoothness on devices that need it: first the glow, then sharpness. */
   private watchSpeed(passed: number) {
-    if (document.hidden || passed > 1000 || performance.now() - this.born < 4500) return;
+    if (document.hidden || passed > 1000 || performance.now() - this.born < 2500) return;
     this.slowness.push(passed);
-    if (this.slowness.length < 50) return;
-    const middle = this.slowness.sort((a, b) => a - b)[25];
+    if (this.slowness.length < 30) return;
+    const middle = this.slowness.sort((a, b) => a - b)[15];
     this.slowness = [];
-    if (middle < 34) return;
+    if (middle < 34 || this.sharpness === 1) return;
+    remember.set(++this.modesty);
     if (this.composer) {
       this.composer.dispose();
       this.composer = this.bloom = null;
-    } else if (this.sharpness > 1) {
+    } else {
       this.sharpness = Math.max(1, this.sharpness - 0.35);
       this.resize();
     }
@@ -915,7 +948,7 @@ export class CityScene {
       const [x, y] = [((point.x + 1) / 2) * width, ((1 - point.y) / 2) * height];
       const away = this.camera.position.distanceTo(label.at);
       const optional = label.close !== undefined;
-      let shown = point.z < 1 && x > -60 && x < width + 60 && y > 0 && y < height + 30 && (!optional || (away < label.far && distance > label.close!));
+      let shown = point.z < 1 && x > -60 && x < width + 60 && y > (optional ? this.clearTop + 24 : 0) && y < height + 30 && (!optional || (away < label.far && distance > label.close!));
       const w = Math.max(60, (label.element.textContent?.length ?? 0) * 8.4);
       if (shown && optional && taken.some((other) => Math.abs(other.x - x) < (other.w + w) / 2 && Math.abs(other.y - y) < 27)) shown = false;
       label.element.style.opacity = shown ? "1" : "0";

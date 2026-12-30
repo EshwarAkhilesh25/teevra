@@ -21,6 +21,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -48,6 +49,10 @@ class AccountController {
   record Credentials(
       @NotBlank(message = "Enter your email") String email,
       @NotBlank(message = "Enter your password") String password) {}
+
+  record NewName(
+      @NotBlank(message = "Enter your name") @Size(max = 60, message = "This is too long")
+          String name) {}
 
   record Me(UUID id, String email, String name, Role role) {
     static Me of(SignedIn user) {
@@ -95,6 +100,17 @@ class AccountController {
   @GetMapping("/api/session")
   Me me(@AuthenticationPrincipal SignedIn user) {
     return Me.of(user);
+  }
+
+  @PutMapping("/api/session")
+  Me rename(
+      @AuthenticationPrincipal SignedIn user,
+      @Valid @RequestBody NewName body,
+      HttpServletRequest request,
+      HttpServletResponse response) {
+    SignedIn renamed = accounts.rename(user, body.name());
+    drivers.rename(renamed.id(), renamed.name());
+    return enter(renamed, request, response);
   }
 
   private Me enter(

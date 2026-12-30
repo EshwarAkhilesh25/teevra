@@ -14,6 +14,16 @@ public enum Kind {
     this.perMinute = perMinute;
   }
 
+  /** What a price consists of, in paise. The parts always add up to the price. */
+  public record Parts(int base, int distance, int time, int surge) {}
+
+  public Parts parts(int farePaise, double meters, double seconds) {
+    int distance = (int) Math.round(meters / 1000 * perKilometer);
+    int time = (int) Math.round(seconds / 60 * perMinute);
+    // Whatever is left comes from surge, and from rounding to whole rupees.
+    return new Parts(base, distance, time, farePaise - base - distance - time);
+  }
+
   /** The price in paise, always whole rupees. */
   public int fare(double meters, double seconds, double surge) {
     double paise = (base + meters / 1000 * perKilometer + seconds / 60 * perMinute) * surge;

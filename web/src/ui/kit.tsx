@@ -58,37 +58,52 @@ export function Button({ onPress, className = "button", ...props }: Omit<ButtonH
   );
 }
 
-export type FieldProps = InputHTMLAttributes<HTMLInputElement> & { label: string; name: string };
+export type FieldProps = InputHTMLAttributes<HTMLInputElement> & { label: string; name: string; hint?: string };
 
-export function Form({ fields, action, onSubmit, children }: { fields: FieldProps[]; action: string; onSubmit: (values: Record<string, string>) => Promise<unknown>; children?: ReactNode }) {
+export function Form({ fields, action, busyText = "One moment", onSubmit, children }: { fields: FieldProps[]; action: string; busyText?: string; onSubmit: (values: Record<string, string>) => Promise<unknown>; children?: ReactNode }) {
   const [problem, setProblem] = useState<Refusal | null>(null);
   const [busy, setBusy] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  // Leads people straight to what they have to correct.
+  useEffect(() => { if (problem) form.current?.querySelector<HTMLInputElement>("[aria-invalid=true]")?.focus(); }, [problem]);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = event.currentTarget;
+    if (busy) return;
+    const values = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
     setBusy(true);
     setProblem(null);
     try {
-      await onSubmit(Object.fromEntries(new FormData(form)) as Record<string, string>);
+      await onSubmit(values);
     } catch (error) {
-      setProblem(error instanceof Refusal ? error : new Refusal(0, String(error)));
+      setProblem(error instanceof Refusal ? error : new Refusal(0, "Something went wrong. Try again."));
     } finally {
       setBusy(false);
     }
   };
+  const general = problem && !fields.some(({ name }) => problem.fields[name]) ? problem.message : "";
   return (
-    <form className="form" onSubmit={submit} noValidate>
-      {fields.map(({ label, ...input }) => (
-        <label key={input.name}>
-          {label}
-          <input {...input} aria-invalid={!!problem?.fields[input.name]} aria-describedby={`${input.name}-problem`} />
-          <span id={`${input.name}-problem`} className="wrong">{problem?.fields[input.name]}</span>
-        </label>
-      ))}
+    <form ref={form} className="form" onSubmit={submit} noValidate>
       {children}
-      <p className="wrong" role="alert">{problem && !Object.keys(problem.fields).length && problem.message}</p>
-      <button className="button" disabled={busy}>{action}</button>
+      {fields.map((field) => <Field key={field.name} {...field} problem={problem?.fields[field.name]} />)}
+      <p className="wrong" role="alert">{general}</p>
+      <button className="button wide" aria-disabled={busy}>{busy ? <><i className="spinner" aria-hidden="true" />{busyText}</> : action}</button>
     </form>
+  );
+}
+
+function Field({ label, hint, problem, type, ...input }: FieldProps & { problem?: string }) {
+  const [visible, setVisible] = useState(false);
+  const id = `field-${input.name}`;
+  const secret = type === "password";
+  return (
+    <div className="labelled">
+      <label htmlFor={id}>{label}</label>
+      <div className={secret ? "secret" : ""}>
+        <input id={id} type={secret && visible ? "text" : type} {...input} aria-invalid={!!problem} aria-describedby={`${id}-note`} />
+        {secret && <button type="button" onClick={() => setVisible(!visible)} aria-pressed={visible}>{visible ? "Hide" : "Show"}</button>}
+      </div>
+      <p id={`${id}-note`} className={problem ? "wrong" : "soft"}>{problem ?? hint}</p>
+    </div>
   );
 }
 

@@ -478,6 +478,17 @@ public class TripService {
         .optional();
   }
 
+  /** The latest rides that a driver has finished. */
+  public List<Trip> finishedBy(int driver) {
+    return jdbc.sql(
+            "select " + COLUMNS + """
+             from trips where driver_id = :driver and status = 'COMPLETED'
+            order by ended_at desc limit 50""")
+        .param("driver", driver)
+        .query(Trip.class)
+        .list();
+  }
+
   public List<Trip> history(SignedIn rider) {
     return jdbc.sql(
             "select " + COLUMNS + """

@@ -5,9 +5,11 @@ import com.eshwarakhilesh.teevra.city.CityMap;
 import com.eshwarakhilesh.teevra.shared.Problem;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -28,12 +30,20 @@ class DriverController {
 
   private final DriverService drivers;
   private final TripService trips;
+  private final TripViews views;
   private final CityMap city;
 
-  DriverController(DriverService drivers, TripService trips, CityMap city) {
+  DriverController(DriverService drivers, TripService trips, TripViews views, CityMap city) {
     this.drivers = drivers;
     this.trips = trips;
+    this.views = views;
     this.city = city;
+  }
+
+  @GetMapping("/trips")
+  @ResponseStatus(HttpStatus.OK)
+  List<TripViews.TripView> finished(@AuthenticationPrincipal SignedIn user) {
+    return trips.finishedBy(drivers.find(user.id()).id()).stream().map(views::view).toList();
   }
 
   @PutMapping("/presence")

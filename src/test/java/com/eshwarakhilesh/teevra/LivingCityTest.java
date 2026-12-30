@@ -53,7 +53,12 @@ class LivingCityTest {
       String path = "/api/trips/" + trip.get("id").stringValue() + "/rating";
       meera.json("PUT", path, Map.of("stars", 5));
       assertThat(meera.call("PUT", path, Map.of("stars", 1)).statusCode()).isEqualTo(409);
-      assertThat(meera.json("GET", "/api/trips", null)).hasSize(1);
+      JsonNode receipt = meera.json("GET", "/api/trips", null).get(0);
+      assertThat(receipt.get("stars").intValue()).isEqualTo(5);
+      JsonNode fare = receipt.get("fare");
+      int sum = fare.get("base").intValue() + fare.get("distance").intValue() + fare.get("time").intValue() + fare.get("surge").intValue();
+      assertThat(sum).isEqualTo(receipt.get("farePaise").intValue());
+      assertThat(meera.call("GET", "/api/driver/trips", null).statusCode()).isEqualTo(403);
     }
   }
 
@@ -70,6 +75,13 @@ class LivingCityTest {
       ravi.json("POST", "/api/driver/offers/" + second + "/answer", Map.of("accept", true));
       ravi.waitFor(() -> ravi.latest.get("driver").get("todayTrips").intValue() == 1, 60, "the end of the ride");
       assertThat(ravi.latest.get("driver").get("todayPaise").intValue()).isPositive();
+      JsonNode finished = ravi.json("GET", "/api/driver/trips", null);
+      assertThat(finished).hasSize(1);
+      assertThat(finished.get(0).get("id").stringValue()).isEqualTo(second);
+      ravi.json("PUT", "/api/session", Map.of("name", "Ravi Kumar"));
+      assertThat(ravi.json("GET", "/api/session", null).get("name").stringValue()).isEqualTo("Ravi Kumar");
+      ravi.waitFor(() -> ravi.latest.get("driver").at("/driver/name").stringValue().equals("Ravi Kumar"), 5, "the new name");
+      assertThat(ravi.call("PUT", "/api/session", Map.of("name", " ")).statusCode()).isEqualTo(422);
       // The ride may have ended at the edge of the city, where nobody asks. So he drives back.
       int middle = cluster.bean(CityMap.class).places().get(17).junction();
       ravi.call("PUT", "/api/driver/goal", Map.of("junction", middle));

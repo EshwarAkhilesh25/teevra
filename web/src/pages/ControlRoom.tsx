@@ -6,6 +6,7 @@ import { Button, buzz, minutes, rupees, say } from "../ui/kit";
 import { Roll } from "../ui/motion";
 import { Icon, ICON, Legend, Sheet } from "../ui/Shell";
 import { Tour, useTour, type Stop } from "../ui/Tour";
+import { go } from "../router";
 import { Account } from "./Account";
 import type { Shared } from "./RiderApp";
 
@@ -16,12 +17,13 @@ const TOUR: Stop[] = [
 ];
 const PARTS = ["Levers", "Waiting", "Servers"] as const;
 
-export function ControlRoom({ me, path, scene, listen, leave, lab, setLab }: Shared & { lab: Lab | null; setLab: (lab: Lab) => void }) {
+export function ControlRoom({ setLab, ...shared }: Shared & { setLab: (lab: Lab) => void }) {
+  const { me, path, scene, listen, lab } = shared;
   const { report, conditions, server, roundTrip } = useLive();
   const [part, setPart] = useState<(typeof PARTS)[number]>("Levers");
   const [closing, setClosing] = useState(false);
   const tour = useTour("control", me.id, report !== null);
-  useEffect(() => { document.title = "Teevra Control"; scene.overview(); }, [scene]);
+  useEffect(() => { document.title = "Teevra Control"; scene.overview(); scene.clearTop = innerWidth < 760 ? 100 : 76; return () => { scene.clearTop = 0; }; }, [scene]);
   // Each part shows on the map what it talks about.
   const zones = part === "Servers" && path === "/control";
   useEffect(() => scene.showLayers({ surge: !zones, zones }), [scene, zones]);
@@ -42,7 +44,7 @@ export function ControlRoom({ me, path, scene, listen, leave, lab, setLab }: Sha
   }, [listen, closing, closed]);
   useEffect(() => { document.body.classList.toggle("closing", closing); return () => document.body.classList.remove("closing"); }, [closing]);
 
-  if (path === "/account") return <Sheet scene={scene} label="You" view="account"><Account me={me} leave={leave} tour={tour.start} /></Sheet>;
+  if (path === "/account") return <Sheet scene={scene} label="You" view="account"><Account {...shared} tour={() => { go("/control"); tour.start(); }} /></Sheet>;
   if (!report || !conditions) return null;
   const { totals } = report;
   return (
@@ -55,7 +57,7 @@ export function ControlRoom({ me, path, scene, listen, leave, lab, setLab }: Sha
         <Figure name="Until pickup" value={totals.waitSeconds ? minutes(totals.waitSeconds) : "–"} />
         <Figure name="Fares, last hour" value={rupees(totals.revenuePaise)} />
       </dl>
-      <Sheet scene={scene} label="Controls" view="control" wide>
+      <Sheet scene={scene} label="Controls" view="control">
         <div className="parts" role="tablist" aria-label="Control room">{PARTS.map((name) => <button key={name} role="tab" aria-selected={part === name} onClick={() => setPart(name)}>{name}</button>)}</div>
         <div role="tabpanel" aria-label={part} key={part} className="part">
           {part === "Levers" && <Levers settings={conditions.settings} closed={closed!} closing={closing} setClosing={setClosing} />}

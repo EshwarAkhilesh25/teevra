@@ -1,20 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { call, type DriverView, type Kind, type Trip } from "../api";
 import { useLive } from "../live";
-import { Button, buzz, kilometers, minutes, rupees, say } from "../ui/kit";
+import { ago, Button, buzz, kilometers, minutes, rupees, say } from "../ui/kit";
 import { Journey, Roll, useCountdown, useProgress, Vehicle } from "../ui/motion";
-import { FollowButton, Legend, Sheet } from "../ui/Shell";
+import { FollowButton, Sheet } from "../ui/Shell";
 import { Tour, useTour, type Stop } from "../ui/Tour";
+import { go } from "../router";
 import { Account } from "./Account";
 import type { Shared } from "./RiderApp";
 
 const TOUR: Stop[] = [
   { target: ".sheet", title: "Your shift", text: "Choose what you drive and go online. The first request usually comes within a minute." },
   { target: ".labels", title: "Go where it's busy", text: "Glowing towers show where many people want a car and prices are higher. While you are free, press the map to drive there." },
-  { target: ".legend", title: "Your colleagues", text: "More than a thousand others are out tonight. They want the same passengers." },
+  { target: ".tabs", title: "Your money", text: "Behind Earnings, you find what you have earned and all your rides." },
 ];
 
-export function DriverApp({ me, path, city, scene, listen, leave }: Shared) {
+export function DriverApp(shared: Shared) {
+  const { me, path, city, scene, listen } = shared;
   const { driver: view } = useLive();
   const tour = useTour("drive", me.id, view !== null);
   const trip = view?.trip ?? null;
@@ -31,6 +33,19 @@ export function DriverApp({ me, path, city, scene, listen, leave }: Shared) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene, pins]);
   useEffect(() => { if (trip) scene.setRoute(trip.route); }, [scene, trip]);
+  // What the last ride brought, until the next request comes.
+  const last = useRef<Trip | null>(null);
+  const [done, setDone] = useState<Trip | null>(null);
+  useEffect(() => {
+    // The next request may come at once, also from somebody else.
+    if (last.current?.status === "RIDING" && trip?.id !== last.current.id) { setDone(last.current); buzz(60, 80, 140); scene.celebrate(last.current.dropoff.junction); }
+    last.current = trip;
+  }, [trip, scene]);
+  useEffect(() => {
+    if (!done) return;
+    const timer = setTimeout(() => setDone(null), 9000);
+    return () => clearTimeout(timer);
+  }, [done]);
   const offered = trip?.status === "OFFERED" ? trip.id : null;
   useEffect(() => { if (offered) buzz(200, 120, 200); }, [offered]);
 
@@ -42,19 +57,20 @@ export function DriverApp({ me, path, city, scene, listen, leave }: Shared) {
     });
   }, [listen, free, city, scene]);
 
-  const [name, content] = path === "/account" ? ["account", <Account key="a" me={me} leave={leave} tour={tour.start} />]
+  const [name, content] = path === "/account" ? ["account", <Account key="a" {...shared} tour={() => { go("/drive"); tour.start(); }} />]
+    : path === "/earnings" ? ["earnings", <Earnings key="e" view={view} />]
     : !view ? ["loading", <p key="l">One moment</p>]
     : offered ? [offered, <Offer key="o" trip={trip!} />]
     : trip ? [`work${trip.status}`, <Work key="w" trip={trip} />]
-    : [online ? "online" : "offline", <Idle key="i" view={view} online={online} />];
+    : [online ? "online" : "offline", <Idle key="i" view={view} online={online}/>];
   return (
     <>
       <Sheet scene={scene} label="Your work" view={name as string}>
+        {done && path === "/drive" && <div className="earned" role="status"><p>Ride finished. You earned</p><b>{rupees(done.farePaise)}</b></div>}
         {content}
-        {view && path !== "/account" && !offered && <dl className="day"><div><dt>Earned</dt><dd><Roll text={rupees(view.todayPaise)} /></dd></div><div><dt>Rides</dt><dd><Roll text={String(view.todayTrips)} /></dd></div><div><dt>Rating</dt><dd>{view.driver.rating.toFixed(1)}</dd></div></dl>}
+        {view && path === "/drive" && !offered && <dl className="day"><div><dt>Earned</dt><dd><Roll text={rupees(view.todayPaise)} /></dd></div><div><dt>Rides</dt><dd><Roll text={String(view.todayTrips)} /></dd></div><div><dt>Rating</dt><dd>{view.driver.rating.toFixed(1)}</dd></div></dl>}
       </Sheet>
-      <FollowButton scene={scene} active={online} />
-      <Legend />
+      <FollowButton scene={scene} active={online && path === "/drive"} />
       {tour.running && path === "/drive" && <Tour stops={TOUR} onEnd={tour.end} />}
     </>
   );
@@ -68,13 +84,14 @@ function Idle({ view, online }: { view: DriverView; online: boolean }) {
         <h1 role="status">Waiting for a request</h1>
         <div className="seeking" aria-hidden="true"><i /></div>
         <p>It comes by itself. Until then, press the map to drive to a busier place.</p>
-        <Button className="button quiet" onPress={() => call("PUT", "/driver/presence", { online: false, kind })}>Go offline</Button>
+        <Button className="button quiet wide" onPress={() => call("PUT", "/driver/presence", { online: false, kind })}>Go offline</Button>
       </>
     );
   }
   return (
     <>
       <h1>Good evening, {view.driver.name.split(" ")[0]}</h1>
+      <p>What are you driving tonight?</p>
       <div className="choices" role="radiogroup" aria-label="What are you driving?">
         {(["AUTO", "CAB"] as const).map((each) => <button key={each} role="radio" aria-checked={each === kind} onClick={() => setKind(each)}><Vehicle kind={each} moving={each === kind} /><b>{each === "AUTO" ? "Auto" : "Cab"}</b><small>{each === "AUTO" ? "More requests" : "Higher fares"}</small></button>)}
       </div>
@@ -108,6 +125,19 @@ function Work({ trip }: { trip: Trip }) {
       <Journey share={trip.status === "ARRIVED" ? 1 : progress} from={riding ? trip.pickup.name : "You"} to={riding ? trip.dropoff.name : trip.pickup.name}><Vehicle kind={trip.kind} moving={trip.status !== "ARRIVED"} /></Journey>
       <p className="total"><span className="soft">You earn</span><b>{rupees(trip.farePaise)}</b></p>
       <p className="soft">In this city the car steers itself. Lean back.</p>
+    </>
+  );
+}
+
+function Earnings({ view }: { view: DriverView | null }) {
+  const [trips, setTrips] = useState<Trip[] | null>(null);
+  useEffect(() => { call<Trip[]>("GET", "/driver/trips").then(setTrips, (error: Error) => say(error.message)); }, [view?.todayTrips]);
+  return (
+    <>
+      <h1>Earnings</h1>
+      <div><p className="soft">In the last twelve hours, with {view?.todayTrips ?? 0} {view?.todayTrips === 1 ? "ride" : "rides"}</p><p className="price"><Roll text={rupees(view?.todayPaise ?? 0)} /></p></div>
+      {trips?.length === 0 && <><p>Go online and accept a request. Every ride you finish is listed here.</p><button type="button" className="button wide" onClick={() => go("/drive")}>Start driving</button></>}
+      <ul className="rows">{trips?.map((ride) => <li key={ride.id} className="row"><Vehicle kind={ride.kind} /><span><b>{ride.rider} to {ride.dropoff.name}</b><small>{ago(ride.endedAt!)}, {kilometers(ride.meters)}</small></span><span className="right"><b>{rupees(ride.farePaise)}</b>{ride.stars && <small aria-label={`${ride.stars} of 5 stars`}>{"★".repeat(ride.stars)}</small>}</span></li>)}</ul>
     </>
   );
 }

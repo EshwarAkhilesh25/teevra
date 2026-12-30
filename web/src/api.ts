@@ -10,7 +10,7 @@ export class Refusal extends Error {
 
 const token = () => decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1] ?? "");
 
-export async function call<T = void>(method: string, path: string, body?: unknown): Promise<T> {
+export async function call<T = void>(method: string, path: string, body?: unknown, again = false): Promise<T> {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (method !== "GET") headers["X-XSRF-TOKEN"] = token();
@@ -19,6 +19,11 @@ export async function call<T = void>(method: string, path: string, body?: unknow
     response = await fetch(`/api${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   } catch {
     throw new Refusal(0, "Teevra can't be reached. Check your connection and try again.");
+  }
+  if (response.status === 403 && method !== "GET" && !again) {
+    // The token for changes may be missing, for example after cookies were deleted. Any answer brings a new one.
+    await fetch("/api/city", { cache: "no-store" });
+    return call(method, path, body, true);
   }
   const text = await response.text();
   const answer = text && response.headers.get("Content-Type")?.includes("json") ? JSON.parse(text) : null;
@@ -34,7 +39,7 @@ export type Quotes = { choices: Quote[]; route: number[] };
 export type Status = "SEARCHING" | "OFFERED" | "ASSIGNED" | "ARRIVED" | "RIDING" | "COMPLETED" | "CANCELLED" | "UNSERVED";
 export type Trip = {
   id: string; status: Status; kind: Kind; rider: string; pickup: { junction: number; name: string }; dropoff: { junction: number; name: string };
-  farePaise: number; surge: number; meters: number; seconds: number;
+  farePaise: number; fare: { base: number; distance: number; time: number; surge: number }; surge: number; meters: number; seconds: number;
   driver: { id: number; name: string; kind: Kind; plate: string; rating: number } | null;
   route: number[] | null; etaSeconds: number | null; offerUntil: string | null; requestedAt: string; endedAt: string | null; stars: number | null;
 };

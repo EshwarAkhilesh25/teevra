@@ -65,6 +65,13 @@ public class DriverService {
         .single();
   }
 
+  public void rename(UUID account, String name) {
+    jdbc.sql("update drivers set name = :name where account_id = :account")
+        .param("name", name)
+        .param("account", account)
+        .update();
+  }
+
   public DriverView view(UUID account) {
     Driver driver = find(account);
     Today today =

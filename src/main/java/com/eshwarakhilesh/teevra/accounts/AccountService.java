@@ -44,6 +44,14 @@ public class AccountService {
     }
   }
 
+  public SignedIn rename(SignedIn user, String name) {
+    jdbc.sql("update accounts set name = :name where id = :id")
+        .param("name", name.strip())
+        .param("id", user.id())
+        .update();
+    return new SignedIn(user.id(), user.email(), name.strip(), user.role());
+  }
+
   /** Attempts are counted before the password is checked, so parallel guesses gain nothing. */
   public Optional<SignedIn> signIn(String email, String password) {
     String key = email.strip().toLowerCase();

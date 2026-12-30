@@ -3,16 +3,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { call, type Lab, type Me, type Role } from "../api";
 import type { CityScene, Shot } from "../city/scene";
 import { useLive } from "../live";
-import { Button, Dialog, Form, Link, type FieldProps } from "../ui/kit";
+import { Button, Link } from "../ui/kit";
 import { Roll, Vehicle } from "../ui/motion";
 import { Icon, ICON, Mark } from "../ui/Shell";
 
-const email: FieldProps = { name: "email", label: "Email", type: "email", autoComplete: "email" };
-const ENTRANCES: { role: Role; action: string; text: string; icon: keyof typeof ICON }[] = [
-  { role: "RIDER", action: "Get a ride", text: "See the price, then watch your car come", icon: "ride" },
-  { role: "DRIVER", action: "Drive", text: "Answer requests and earn your first rupees", icon: "drive" },
-  { role: "CONTROLLER", action: "Run the city", text: "Bring rain, close a bridge, crash a server", icon: "city" },
-];
+const DEMOS: { role: Role; name: string; icon: keyof typeof ICON }[] = [{ role: "RIDER", name: "Passenger", icon: "ride" }, { role: "DRIVER", name: "Driver", icon: "drive" }, { role: "CONTROLLER", name: "Control room", icon: "city" }];
+
+/** One press signs in with an account of the demo. */
+export const demo = async (lab: Lab, role: Role) => {
+  const guest = lab.accounts.find((account) => account.role === role)!;
+  return call<Me>("POST", "/session", { email: guest.email, password: guest.password });
+};
 
 /** Each part of the page has its own view of the city. Scrolling flies from one to the next. */
 const VIEWS: ((scene: CityScene) => [Shot, number])[] = [
@@ -25,7 +26,6 @@ const VIEWS: ((scene: CityScene) => [Shot, number])[] = [
 
 export function Opening({ scene, lab, onEnter }: { scene: CityScene; lab: Lab | null; onEnter: (me: Me) => void }) {
   const { cars } = useLive();
-  const [dialog, setDialog] = useState<"sign-in" | "RIDER" | "DRIVER" | null>(null);
   const [part, setPart] = useState(0);
   const page = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -51,23 +51,26 @@ export function Opening({ scene, lab, onEnter }: { scene: CityScene; lab: Lab | 
     return () => observer.disconnect();
   }, []);
 
-  // In the demo, one press is enough. Elsewhere, people have accounts of their own.
-  const enter = (role: Role) => {
-    const guest = lab?.accounts.find((account) => account.role === role);
-    if (guest) return call<Me>("POST", "/session", { email: guest.email, password: guest.password }).then(onEnter);
-    setDialog(role === "CONTROLLER" ? "sign-in" : role);
-  };
+  const start = (
+    <div className="start">
+      <div className="pair"><Link href="/register" className="button">Get started</Link><Link href="/sign-in" className="button quiet">Sign in</Link></div>
+      {lab && (
+        <div className="demos">
+          <p>Or try it at once, without an account, as</p>
+          <div>{DEMOS.map(({ role, name, icon }) => <Button key={role} className="demo" onPress={async () => onEnter(await demo(lab, role))}><Icon path={ICON[icon]} />{name}</Button>)}</div>
+        </div>
+      )}
+    </div>
+  );
   const shown = (i: number) => (part === i ? "shown" : "");
   return (
     <div className="opening" ref={page}>
-      <header className="top"><Mark /><nav><a href="#why">Why Teevra?</a><Link href="/handbook">Guide</Link><button className="plain" onClick={() => setDialog("sign-in")}>Sign in</button></nav></header>
+      <header className="top"><Mark /><nav><a href="#why">Why Teevra?</a><Link href="/handbook">Guide</Link></nav></header>
 
       <section data-part={0} className={`hero ${shown(0)}`}>
         <h1><span className="name" aria-label="Teevra">{[..."Teevra"].map((letter, i) => <span key={i} aria-hidden="true" style={{ animationDelay: `${350 + i * 70}ms` }}>{letter}</span>)}</span><span className="line">Hyderabad, at your speed</span></h1>
         <p className="lead">{cars > 0 ? <><b><Roll text={cars.toLocaleString("en-IN")} /></b> cabs and autos are out there right now.</> : "The cabs and autos are starting their engines."} Ride in one, drive one, or run them all.</p>
-        <div className="entrances">
-          {ENTRANCES.map(({ role, action, text, icon }) => <Button key={role} className="entrance" onPress={() => enter(role)}><Icon path={ICON[icon]} /><span><b>{action}</b><small>{text}</small></span></Button>)}
-        </div>
+        {start}
       </section>
 
       <section data-part={1} id="why" className={shown(1)}>
@@ -91,28 +94,11 @@ export function Opening({ scene, lab, onEnter }: { scene: CityScene; lab: Lab | 
 
       <section data-part={4} className={`last ${shown(4)}`}>
         <h2>Your city is waiting</h2>
-        <div className="entrances">
-          {ENTRANCES.map(({ role, action, text, icon }) => <Button key={role} className="entrance" onPress={() => enter(role)}><Icon path={ICON[icon]} /><span><b>{action}</b><small>{text}</small></span></Button>)}
-        </div>
+        {start}
         {lab?.phoneUrl && <Phone url={lab.phoneUrl} />}
         <p className="maker">Designed and built by Battula Eshwar Akhilesh Chowdary</p>
       </section>
 
-      {dialog && (
-        <Dialog title={dialog === "sign-in" ? "Sign in" : dialog === "RIDER" ? "Get your first ride" : "Become a driver"} onClose={() => setDialog(null)}>
-          {dialog === "sign-in" ? (
-            <>
-              <Form key="in" action="Sign in" fields={[{ ...email, autoFocus: true }, { name: "password", label: "Password", type: "password", autoComplete: "current-password" }]} onSubmit={async (values) => onEnter(await call<Me>("POST", "/session", values))} />
-              <p className="below">New here? <button className="plain" onClick={() => setDialog("RIDER")}>Ride</button> or <button className="plain" onClick={() => setDialog("DRIVER")}>drive</button></p>
-            </>
-          ) : (
-            <>
-              <Form key={dialog} action="Create account" fields={[{ name: "name", label: "Name", autoComplete: "name", autoFocus: true }, email, { name: "password", label: "Password, at least 8 characters", type: "password", autoComplete: "new-password" }]} onSubmit={async (values) => onEnter(await call<Me>("POST", "/accounts", { ...values, role: dialog }))} />
-              <p className="below">Already have an account? <button className="plain" onClick={() => setDialog("sign-in")}>Sign in</button></p>
-            </>
-          )}
-        </Dialog>
-      )}
     </div>
   );
 }
@@ -129,7 +115,7 @@ function Matching() {
   return (
     <figure className={`matching ${fair ? "fair" : ""}`}>
       <svg viewBox="0 0 420 170" role="img" aria-label="Two passengers and two cars. Giving each passenger the nearest car means 16 minutes of waiting, choosing for both at once means 11 minutes.">
-        <path className="one" d={fair ? "M150 50L48 104" : "M150 50L232 108"} /><path className="two" d={fair ? "M310 50L232 108" : "M310 50L48 104"} />
+        <path className="one" d={fair ? "M150 50L48 104" : "M150 50L232 108"} /><path className="pair" d={fair ? "M310 50L232 108" : "M310 50L48 104"} />
         <circle className="person a" cx={150} cy={44} r={13} /><circle className="person b" cx={310} cy={44} r={13} />
         <text x={150} y={20}>Asha</text><text x={310} y={20}>Imran</text>
         <text className="time" x={fair ? 78 : 208} y={fair ? 68 : 74}>{fair ? "6 min" : "4 min"}</text><text className="time" x={fair ? 292 : 262} y={fair ? 94 : 92}>{fair ? "5 min" : "12 min"}</text>

@@ -21,10 +21,10 @@ const CHAPTERS: Chapter[] = [
     id: "ride", title: "Book a ride", picture: "plan", tall: true, alt: "The sheet with two places, prices for an auto and a cab, and the route on the map",
     intro: "You see the price before you decide, and it doesn't change afterwards.",
     steps: [
-      <>On the first page, press <b>Get a ride</b>.</>,
-      <>Type where you want to go, or press a place on the map.</>,
+      <>Create an account with <b>Get started</b>, or try it at once as a <b>Passenger</b>.</>,
+      <>Press the search field and type a place, choose one from the list, or press the map.</>,
       <>Choose an <b>auto</b> or a <b>cab</b>. You see how far away the nearest one is.</>,
-      <>Slide the button to the right to book. With a keyboard, press Enter.</>,
+      <>Check both places. You can change or swap them. Then slide the button to the right to book.</>,
     ],
     tip: "If many people around you want a car, prices rise for a while. Starting a few streets away can be cheaper.",
   },
@@ -35,17 +35,17 @@ const CHAPTERS: Chapter[] = [
       <>The sheet shows your driver, the number plate and how long it still takes.</>,
       <>You can look around freely. <b>Follow the car</b> brings you back.</>,
       <>Changed your mind? You can cancel until you get in.</>,
-      <>After you have arrived, rate your driver. All rides are listed under <b>Trips</b>.</>,
+      <>After you have arrived, rate your driver. Under <b>Trips</b>, you find all rides with their receipts, and can book them again.</>,
     ],
   },
   {
     id: "drive", title: "Work as a driver", picture: "offer", tall: true, alt: "A request with its price inside a countdown",
     intro: "You compete with more than a thousand simulated colleagues.",
     steps: [
-      <>On the first page, press <b>Drive</b>. Choose an auto or a cab, and go online.</>,
+      <>Create an account and choose <b>I want to drive</b>, or try it at once as a <b>Driver</b>. Then go online.</>,
       <>While you are free, press the map to drive to a busier place. Glowing towers show where prices are high.</>,
       <>A request shows the price and the way. Press <b>Accept</b> before the ring closes.</>,
-      <>The car drives by itself, and your earnings grow with each ride.</>,
+      <>The car drives by itself. What each ride brought is listed under <b>Earnings</b>.</>,
     ],
     tip: "If you don't answer at all, you are taken offline, so that passengers don't wait for somebody who isn't there.",
   },
@@ -53,7 +53,7 @@ const CHAPTERS: Chapter[] = [
     id: "control", title: "Run the city", picture: "control", alt: "The control room with numbers, levers and glowing towers where prices rise",
     intro: "Here you decide what kind of night it is.",
     steps: [
-      <>On the first page, press <b>Run the city</b>.</>,
+      <>On the first page, press <b>Control room</b>.</>,
       <>Switch on <b>Rush hour</b> or <b>Heavy rain</b> and watch the time until pickup.</>,
       <>Move the sliders to send out more drivers or let more people ask for a ride.</>,
       <>Press <b>Close a street</b> and then a street on the map. A bridge over the Musi has the greatest effect.</>,
@@ -72,7 +72,7 @@ const CHAPTERS: Chapter[] = [
   },
   {
     id: "install", title: "Put it on your phone", picture: "home", tall: true, alt: "The opening page of Teevra on a phone",
-    intro: "Teevra is made for phones first and can be installed like an app.",
+    intro: "Teevra is made for phones first and can be installed like an app. You can also change between passenger, driver and control room under You.",
     steps: [
       <>For the demo, start <b>run-demo-phone</b> instead of <b>run-demo</b>. Windows may ask whether other devices in your network may connect.</>,
       <>Scroll to the end of the first page on your computer and scan the code with your phone.</>,
