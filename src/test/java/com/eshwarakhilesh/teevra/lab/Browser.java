@@ -115,7 +115,7 @@ public class Browser implements AutoCloseable {
     long end = System.nanoTime() + seconds * 1_000_000_000L;
     while (!condition.getAsBoolean()) {
       if (System.nanoTime() > end) {
-        throw new AssertionError("Waited too long for " + what + ". Seen: " + statuses + " " + latest.get("trip"));
+        throw new AssertionError("Waited too long for " + what + ". Seen: " + statuses + " " + latest.get("trip") + " " + latest.get("driver"));
       }
       try {
         Thread.sleep(20);

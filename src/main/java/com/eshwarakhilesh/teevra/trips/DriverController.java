@@ -43,6 +43,7 @@ class DriverController {
     } else {
       drivers.goOffline(user.id());
     }
+    trips.tell(null, null, drivers.find(user.id()).id());
   }
 
   @PutMapping("/goal")

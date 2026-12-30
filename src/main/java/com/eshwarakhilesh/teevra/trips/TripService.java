@@ -435,7 +435,7 @@ public class TripService {
         Map.of("kind", event, "x", (int) city.x(junction), "y", (int) city.y(junction)));
   }
 
-  private void tell(UUID trip, UUID rider, Integer driver) {
+  void tell(UUID trip, UUID rider, Integer driver) {
     Map<String, Object> data = new java.util.HashMap<>();
     data.put("trip", trip);
     data.put("rider", rider);

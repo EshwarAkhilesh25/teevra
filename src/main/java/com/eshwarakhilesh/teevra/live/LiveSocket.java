@@ -130,9 +130,8 @@ class LiveSocket extends TextWebSocketHandler {
     }
     try {
       if (viewer.user.role() == Role.DRIVER) {
-        DriverView view = drivers.view(viewer.user.id());
-        viewer.active = !view.driver().status().equals("OFFLINE");
-        viewer.send(text("driver", view));
+        viewer.active = true;
+        viewer.send(text("driver", drivers.view(viewer.user.id())));
       } else {
         Optional<Trip> trip = trips.ofRider(viewer.user.id());
         viewer.trip = trip.map(Trip::id).orElse(null);
@@ -160,7 +159,7 @@ class LiveSocket extends TextWebSocketHandler {
     }
   }
 
-  /** Signals can get lost, so everybody with a ride also gets a fresh look every second. */
+  /** Signals can get lost, so drivers and everybody with a ride also get a fresh look every second. */
   @Scheduled(fixedDelay = 1000)
   void updateActive() {
     viewers.values().stream()

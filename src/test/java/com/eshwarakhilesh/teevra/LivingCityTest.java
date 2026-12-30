@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.eshwarakhilesh.teevra.control.ControlService;
 import com.eshwarakhilesh.teevra.dispatch.Leases;
+import com.eshwarakhilesh.teevra.city.CityMap;
 import com.eshwarakhilesh.teevra.lab.Browser;
 import com.eshwarakhilesh.teevra.lab.Cluster;
 import java.util.List;
@@ -60,6 +61,7 @@ class LivingCityTest {
   void aRealDriverIsAskedAndDecides() {
     try (Browser ravi = new Browser(cluster.url()).register("Ravi", "DRIVER").watch()) {
       ravi.json("PUT", "/api/driver/presence", Map.of("online", true, "kind", "AUTO"));
+      ravi.waitFor(() -> is(ravi, "FREE") || is(ravi, "OFFERED"), 3, "being online");
       ravi.waitFor(() -> offered(ravi), 40, "an offer");
       String first = ravi.latest.get("driver").at("/trip/id").stringValue();
       ravi.json("POST", "/api/driver/offers/" + first + "/answer", Map.of("accept", false));
@@ -68,10 +70,19 @@ class LivingCityTest {
       ravi.json("POST", "/api/driver/offers/" + second + "/answer", Map.of("accept", true));
       ravi.waitFor(() -> ravi.latest.get("driver").get("todayTrips").intValue() == 1, 60, "the end of the ride");
       assertThat(ravi.latest.get("driver").get("todayPaise").intValue()).isPositive();
-      ravi.waitFor(() -> !offered(ravi) && ravi.latest.get("driver").get("trip").isNull() || offered(ravi), 5, "a free moment");
+      // The ride may have ended at the edge of the city, where nobody asks. So he drives back.
+      int middle = cluster.bean(CityMap.class).places().get(17).junction();
+      ravi.call("PUT", "/api/driver/goal", Map.of("junction", middle));
       // Not answering at all means that the phone is away, so the driver goes offline.
-      ravi.waitFor(() -> ravi.latest.get("driver").at("/driver/status").stringValue().equals("OFFLINE"), 60, "going offline");
+      ravi.waitFor(() -> is(ravi, "OFFLINE"), 90, "going offline");
+      ravi.json("PUT", "/api/driver/presence", Map.of("online", true, "kind", "CAB"));
+      ravi.waitFor(() -> is(ravi, "FREE") || is(ravi, "OFFERED"), 3, "being online again");
     }
+  }
+
+  private static boolean is(Browser driver, String status) {
+    JsonNode view = driver.latest.get("driver");
+    return view != null && view.at("/driver/status").stringValue().equals(status);
   }
 
   private static boolean offered(Browser driver) {
