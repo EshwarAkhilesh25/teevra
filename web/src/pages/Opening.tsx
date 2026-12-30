@@ -17,7 +17,13 @@ const VIEWS: ((scene: CityScene) => [Shot, number])[] = [
 ];
 
 export function Opening({ scene, lab }: { scene: CityScene; lab: Lab | null }) {
-  const { cars } = useLive();
+  const { cars, online } = useLive();
+  const [patient, setPatient] = useState(true);
+  useEffect(() => {
+    if (online) return setPatient(true);
+    const timer = setTimeout(() => setPatient(false), 4000);
+    return () => clearTimeout(timer);
+  }, [online]);
   const [part, setPart] = useState(0);
   const page = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -46,7 +52,7 @@ export function Opening({ scene, lab }: { scene: CityScene; lab: Lab | null }) {
   const start = (
     <div className="start">
       <div className="pair"><Link href="/register" className="button">Get started</Link><Link href="/sign-in" className="button quiet">Sign in</Link></div>
-      {lab && <p className="soft">Just looking around? The sign-in page has demo accounts.</p>}
+      {lab && <p className="soft">Just looking around? The next page has demo accounts.</p>}
     </div>
   );
   const shown = (i: number) => (part === i ? "shown" : "");
@@ -56,7 +62,7 @@ export function Opening({ scene, lab }: { scene: CityScene; lab: Lab | null }) {
 
       <section data-part={0} className={`hero ${shown(0)}`}>
         <h1><span className="name" aria-label="Teevra">{[..."Teevra"].map((letter, i) => <span key={i} aria-hidden="true" style={{ animationDelay: `${350 + i * 70}ms` }}>{letter}</span>)}</span><span className="line">Hyderabad, at your speed</span></h1>
-        <p className="lead">{cars > 0 ? <><b><Roll text={cars.toLocaleString("en-IN")} /></b> cabs and autos are out there right now.</> : "The cabs and autos are starting their engines."} Ride in one, drive one, or run them all.</p>
+        <p className="lead" role="status">{!online && !patient ? <b>Teevra can't be reached right now. We keep trying.</b> : cars > 0 ? <><b><Roll text={cars.toLocaleString("en-IN")} /></b> cabs and autos are out there right now.</> : "The cabs and autos are starting their engines."} {(online || patient) && "Ride in one, drive one, or run them all."}</p>
         {start}
       </section>
 

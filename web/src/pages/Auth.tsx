@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { call, type Lab, type Me, type Role } from "../api";
 import type { CityScene } from "../city/scene";
-import { back } from "../router";
+import { back, go } from "../router";
 import { Form, Link, type FieldProps } from "../ui/kit";
 import { Vehicle } from "../ui/motion";
 import { StepHead } from "../ui/Shell";
@@ -17,10 +17,10 @@ export function Auth({ scene, path, lab, suggested = null, onEnter }: { scene: C
   const [guest, setGuest] = useState(() => lab?.accounts.find((account) => account.role === suggested) ?? null);
   const page = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (!guest) return;
+    if (!guest || joining) return;
     scrollTo({ top: 0, behavior: "smooth" });
     page.current?.querySelector<HTMLButtonElement>(".form .button")?.focus({ preventScroll: true });
-  }, [guest]);
+  }, [guest, joining]);
   useEffect(() => { document.title = joining ? "Create your account - Teevra" : "Sign in - Teevra"; }, [joining]);
   useEffect(() => {
     scene.showLayers({ surge: false, zones: false });
@@ -48,14 +48,14 @@ export function Auth({ scene, path, lab, suggested = null, onEnter }: { scene: C
         <>
           <Form key={guest?.email ?? "own"} action="Sign in" busyText="Signing you in" fields={[{ ...email, defaultValue: guest?.email }, { name: "password", defaultValue: guest?.password, label: "Password", type: "password", autoComplete: "current-password", enterKeyHint: "go" }]} onSubmit={async (values) => onEnter(await call<Me>("POST", "/session", values))} />
           <p className="below">New to Teevra? <Link href="/register" className="plain">Create an account</Link></p>
-          {lab && (
-            <section className="guests" aria-labelledby="guests">
-              <h2 id="guests">Demo accounts</h2>
-              <p className="soft">Press one to fill in the form, then press <b>Sign in</b>. The password is always <b>{lab.accounts[0].password}</b>.</p>
-              <ul className="rows">{lab.accounts.map((each) => <li key={each.email}><button type="button" className="row" aria-pressed={each === guest} onClick={() => setGuest(each)}><span className="face" aria-hidden="true">{each.name[0]}</span><span><b>{PEOPLE[each.role]}</b><small>{each.email}</small></span></button></li>)}</ul>
-            </section>
-          )}
         </>
+      )}
+      {lab && (
+        <section className={`guests${joining ? " compact" : ""}`} aria-labelledby="guests">
+          <h2 id="guests">{joining ? "Or use a demo account" : "Demo accounts"}</h2>
+          <p className="soft">{joining ? "Press one to go to a filled-in sign-in." : <>Press one to fill in the form, then press <b>Sign in</b>.</>} The password is always <b>{lab.accounts[0].password}</b>.</p>
+          <ul className="rows">{lab.accounts.map((each) => <li key={each.email}><button type="button" className="row" aria-pressed={!joining && each === guest} onClick={() => { setGuest(each); if (joining) go("/sign-in", true); }}><span className="face" aria-hidden="true">{each.name[0]}</span><span><b>{PEOPLE[each.role]}</b><small>{each.email}</small></span></button></li>)}</ul>
+        </section>
       )}
     </main>
   );

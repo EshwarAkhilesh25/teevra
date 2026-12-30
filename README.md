@@ -110,7 +110,7 @@ Phones can install Teevra as an app where it is served over HTTPS. Your load bal
 ./gradlew build
 ```
 
-35 tests: 25 in Java and 10 in TypeScript. They start real servers with a real PostgreSQL, and nothing is mocked. Among them:
+36 tests: 25 in Java and 11 in TypeScript. They start real servers with a real PostgreSQL, and nothing is mocked. Among them:
 
 - routes compared with the simplest algorithm that is certainly right, for hundreds of random pairs
 - assignments compared with trying every combination

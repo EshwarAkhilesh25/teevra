@@ -226,6 +226,8 @@ input[type=range]:active::-webkit-slider-thumb { transform: scale(1.2); }
 .loading { position: fixed; inset: 0; display: grid; place-items: center; } .loading .mark { width: 5rem; height: 5rem; }
 .auth { position: relative; z-index: 2; background: var(--panel); } .auth .step { margin-bottom: 1.3rem; } .auth .guests { margin-top: 1.8rem; border-top: 1px solid var(--line); padding-top: 1.3rem; } .guests .rows { margin-top: .6rem; } .auth > * { animation: enter .45s var(--glide) backwards; }
 .start > .soft { margin-top: 1rem; } .guests [aria-pressed=true] { background: var(--raised); box-shadow: inset 0 0 0 2px var(--amber); }
+.compact .rows { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-inline: 0; } .compact .row { flex-direction: column; gap: .35rem !important; text-align: center !important; background: var(--raised) !important; height: 100%; } .compact :is(small, .face) { display: none; } .compact .row { min-height: 3rem; justify-content: center; padding: .4rem .3rem; } .compact.guests { margin-top: 1.1rem; padding-top: 1rem; }
+.lost ~ .legend { visibility: hidden; }
 .guests p b { color: var(--ink); }
 .matching { max-width: 30rem; } .matching svg { width: 100%; overflow: visible; }
 .matching > svg > path { stroke-width: 4; stroke-linecap: round; stroke-dasharray: 9 9; animation: flow 1s linear infinite; transition: d .7s var(--glide); stroke: var(--aqua); } .matching > svg > .two { stroke: var(--rose); }

@@ -2,10 +2,10 @@ import "@fontsource-variable/saira/wdth.css";
 import "@fontsource-variable/saira/wdth-italic.css";
 import { useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { call, type Lab, type Me, type Role } from "./api";
+import { call, Refusal, type Lab, type Me, type Role } from "./api";
 import { CityMap, type Drawing } from "./city/map";
 import type { CityScene, Picked } from "./city/scene";
-import { live } from "./live";
+import { live, useLive } from "./live";
 import { Auth } from "./pages/Auth";
 import { ControlRoom } from "./pages/ControlRoom";
 import { DriverApp } from "./pages/DriverApp";
@@ -32,12 +32,16 @@ function App() {
   const [onPick, setOnPick] = useState<{ pick: (picked: Picked) => void }>({ pick: () => {} });
 
   useEffect(() => {
-    call<Me>("GET", "/session").then(setMe, () => setMe(null));
     const load = () => call<Drawing>("GET", "/city").then((drawing) => setCity(new CityMap(drawing)), () => setTimeout(load, 1500));
     load();
+  }, []);
+  // Asked again after each interruption: the server may have been restarted and know nobody any more.
+  const { online } = useLive();
+  useEffect(() => {
+    call<Me>("GET", "/session").then(setMe, (problem) => setMe((now) => (problem instanceof Refusal && problem.status === 401 ? null : now ?? null)));
     // Only the demo has a laboratory. Elsewhere this answers "not found".
     call<Lab>("GET", "/lab").then(setLab, () => {});
-  }, []);
+  }, [online]);
   // The live connection belongs to whoever is signed in, so it starts again with every change.
   useEffect(() => { if (me !== undefined) live.restart(); }, [me?.id, me === undefined]);
 

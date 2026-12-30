@@ -64,3 +64,13 @@ it("only fills in the form when a demo account is chosen", async () => {
   expect(request).not.toHaveBeenCalled();
   expect(entered).not.toHaveBeenCalled();
 });
+
+it("leads from registering to a sign-in that is filled in", () => {
+  vi.stubGlobal("scrollTo", nothing);
+  const lab = { servers: [], phoneUrl: null, accounts: [{ role: "RIDER" as const, name: "Asha", email: "asha@example.com", password: "demo-password" }] };
+  act(() => root.render(<Auth scene={scene} path="/register" lab={lab} onEnter={nothing} />));
+  act(() => (box.querySelector(".guests button") as HTMLButtonElement).click());
+  expect(location.pathname).toBe("/sign-in");
+  act(() => root.render(<Auth scene={scene} path="/sign-in" lab={lab} onEnter={nothing} />));
+  expect((box.querySelector("[name=email]") as HTMLInputElement).value).toBe("asha@example.com");
+});
