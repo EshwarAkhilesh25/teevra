@@ -1,0 +1,97 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '4.2.1'
+}
+
+group = 'com.eshwarakhilesh'
+version = '1.0.0'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-websocket'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+    implementation 'org.springframework.boot:spring-boot-starter-flyway'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.boot:spring-boot-starter-session-jdbc'
+    runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
+    runtimeOnly 'org.flywaydb:flyway-database-postgresql'
+    implementation 'org.postgresql:postgresql'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    // Real PostgreSQL server started by the tests: no Docker, no installation.
+    testImplementation 'io.zonky.test:embedded-postgres:2.2.3'
+    testImplementation platform('io.zonky.test.postgres:embedded-postgres-binaries-bom:16.16.0')
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+tasks.named('jar') {
+    enabled = false
+}
+
+// ---------- the web app ----------
+
+def npm = System.getProperty('os.name').startsWith('Windows') ? 'npm.cmd' : 'npm'
+def hasNode = System.getenv('PATH').split(File.pathSeparator).any { new File(it, npm).exists() }
+def web = file('web')
+
+// Without Node.js, a web app that was built earlier is used.
+def installWeb = tasks.register('installWeb', Exec) {
+    onlyIf { hasNode }
+    workingDir web
+    commandLine npm, 'ci', '--no-fund', '--no-audit'
+    inputs.files('web/package.json', 'web/package-lock.json')
+    outputs.dir('web/node_modules')
+}
+
+def buildWeb = tasks.register('buildWeb', Exec) {
+    dependsOn installWeb
+    onlyIf {
+        if (!hasNode && !file('web/dist/index.html').exists()) {
+            throw new GradleException('Install Node.js 22 or later from https://nodejs.org to build the web app.')
+        }
+        hasNode
+    }
+    workingDir web
+    commandLine npm, 'run', 'build'
+    inputs.dir('web/src')
+    inputs.dir('web/public')
+    inputs.files('web/index.html', 'web/package-lock.json', 'web/vite.config.ts', 'web/tsconfig.json')
+    outputs.dir('web/dist')
+}
+
+def testWeb = tasks.register('testWeb', Exec) {
+    dependsOn installWeb
+    onlyIf { hasNode }
+    workingDir web
+    commandLine npm, 'test'
+}
+
+tasks.named('processResources') {
+    dependsOn buildWeb
+    from('web/dist') { into 'static' }
+}
+
+tasks.named('check') {
+    dependsOn testWeb
+}
+
+// Three servers with a temporary database and sample documents.
+tasks.named('bootTestRun') {
+    mainClass = 'com.eshwarakhilesh.chowk.lab.Demo'
+}

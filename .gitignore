@@ -1,0 +1,10 @@
+.gradle/
+build/
+node_modules/
+web/dist/
+.env
+*.log
+.idea/
+*.iml
+.vscode/
+.DS_Store
