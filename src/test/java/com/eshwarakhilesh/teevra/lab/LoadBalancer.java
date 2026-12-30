@@ -20,8 +20,8 @@ public class LoadBalancer implements Closeable {
   private final Map<Socket, Integer> connections = new ConcurrentHashMap<>();
   private final AtomicInteger next = new AtomicInteger();
 
-  public LoadBalancer(int port) throws IOException {
-    door = new ServerSocket(port, 500, InetAddress.getLoopbackAddress());
+  public LoadBalancer(InetAddress address, int port) throws IOException {
+    door = new ServerSocket(port, 500, address);
     Thread.ofVirtual().start(this::accept);
   }
 

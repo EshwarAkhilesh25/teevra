@@ -3,6 +3,7 @@ package com.eshwarakhilesh.teevra.lab;
 import com.eshwarakhilesh.teevra.TeevraApplication;
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import java.io.IOException;
+import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -25,10 +26,15 @@ public class Cluster implements AutoCloseable {
   private final String[] settings;
   private final List<Server> servers = new ArrayList<>();
 
+  /** Can only be reached from this computer. */
   public Cluster(int size, int port, String... settings) throws IOException {
+    this(InetAddress.getLoopbackAddress(), size, port, settings);
+  }
+
+  public Cluster(InetAddress address, int size, int port, String... settings) throws IOException {
     this.settings = settings;
     database = EmbeddedPostgres.builder().setServerConfig("max_connections", "200").start();
-    balancer = new LoadBalancer(port);
+    balancer = new LoadBalancer(address, port);
     for (int i = 0; i < size; i++) {
       Server server = new Server();
       server.name = "server-" + (i + 1);

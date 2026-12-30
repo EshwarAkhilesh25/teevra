@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/lab")
 @ConditionalOnProperty("teevra.lab")
 class LabController {
-  record State(List<Cluster.Status> servers, List<Demo.Guest> accounts) {}
+  record State(List<Cluster.Status> servers, List<Demo.Guest> accounts, String phoneUrl) {}
 
   record Switch(boolean running) {}
 
@@ -32,7 +32,7 @@ class LabController {
 
   @GetMapping
   State state() {
-    return new State(cluster.status(), Demo.GUESTS);
+    return new State(cluster.status(), Demo.GUESTS, Demo.phoneUrl);
   }
 
   @PutMapping("/servers/{index}")

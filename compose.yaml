@@ -1,0 +1,30 @@
+services:
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: teevra
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?copy .env.example to .env and choose a password}
+    volumes: ["database:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U teevra"]
+      interval: 3s
+      retries: 20
+  server:
+    build: .
+    deploy: { replicas: 3 }
+    restart: unless-stopped
+    depends_on:
+      database: { condition: service_healthy }
+    environment:
+      DB_URL: jdbc:postgresql://database:5432/teevra
+      DB_PASSWORD: ${DB_PASSWORD}
+      CLUSTER_SECRET: ${CLUSTER_SECRET:?copy .env.example to .env and choose a secret}
+      # Each container finds the others under their own names. The $$ leaves the rest to the container.
+      SERVER_URL: http://$${HOSTNAME}:8080
+  balancer:
+    image: nginx:1.28-alpine
+    volumes: ["./nginx.conf:/etc/nginx/conf.d/default.conf:ro"]
+    depends_on: [server]
+    ports: ["8080:80"]
+volumes:
+  database:

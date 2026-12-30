@@ -51,7 +51,7 @@ class Dispatcher {
   private static final int PATIENCE_SECONDS = 90;
 
   /** Real drivers are preferred, because waiting for a ride is no fun. */
-  private static final double HEAD_START = 900;
+  private static final double HEAD_START = 600;
 
   private final JdbcClient jdbc;
   private final Leases leases;
