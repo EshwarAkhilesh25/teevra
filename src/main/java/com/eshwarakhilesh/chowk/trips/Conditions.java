@@ -1,0 +1,87 @@
+package com.eshwarakhilesh.chowk.trips;
+
+import com.eshwarakhilesh.chowk.city.CityMap;
+import com.eshwarakhilesh.chowk.city.Traffic;
+import com.eshwarakhilesh.chowk.live.Peers;
+import com.eshwarakhilesh.chowk.live.Signal;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+/** What the control room has decided: weather, traffic, closed streets, how busy the city is. */
+@Component
+@EnableScheduling
+public class Conditions {
+  public record Settings(int drivers, BigDecimal demand, boolean rushHour, boolean rain) {}
+
+  public record State(Settings settings, List<Integer> closedStreets) {}
+
+  private final CityMap city;
+  private final JdbcClient jdbc;
+  private final Peers peers;
+  private volatile State state;
+  private volatile Traffic traffic;
+
+  Conditions(CityMap city, JdbcClient jdbc, Peers peers) {
+    this.city = city;
+    this.jdbc = jdbc;
+    this.peers = peers;
+    refresh();
+    peers.onSignal(
+        signal -> {
+          if (signal.type() == Signal.Type.SETTINGS) {
+            refresh();
+          }
+        });
+  }
+
+  public State state() {
+    return state;
+  }
+
+  public Traffic traffic() {
+    return traffic;
+  }
+
+  @Scheduled(fixedDelay = 2000)
+  synchronized void refresh() {
+    Settings settings =
+        jdbc.sql("select drivers, demand, rush_hour, rain from settings")
+            .query(Settings.class)
+            .single();
+    List<Integer> closed =
+        jdbc.sql("select street from closed_streets order by street").query(Integer.class).list();
+    State fresh = new State(settings, closed);
+    if (!fresh.equals(state)) {
+      traffic = new Traffic(city, settings.rushHour(), settings.rain(), closed);
+      state = fresh;
+    }
+  }
+
+  public void change(Settings settings) {
+    jdbc.sql(
+            """
+            update settings set drivers = :drivers, demand = :demand, rush_hour = :rush,
+              rain = :rain""")
+        .param("drivers", settings.drivers())
+        .param("demand", settings.demand())
+        .param("rush", settings.rushHour())
+        .param("rain", settings.rain())
+        .update();
+    peers.publish(Signal.Type.SETTINGS, Map.of());
+  }
+
+  public void close(int street, boolean closed) {
+    jdbc.sql(
+            closed
+                ? "insert into closed_streets (street) values (:street) on conflict do nothing"
+                : "delete from closed_streets where street = :street")
+        .param("street", street)
+        .update();
+    peers.publish(Signal.Type.SETTINGS, Map.of());
+  }
+}
