@@ -93,5 +93,5 @@ tasks.named('check') {
 
 // Three servers with a temporary database and sample documents.
 tasks.named('bootTestRun') {
-    mainClass = 'com.eshwarakhilesh.chowk.lab.Demo'
+    mainClass = 'com.eshwarakhilesh.teevra.lab.Demo'
 }
