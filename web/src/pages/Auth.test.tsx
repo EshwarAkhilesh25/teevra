@@ -50,3 +50,17 @@ it("registers a driver and leads to the first mistake", async () => {
   expect(JSON.parse(request.mock.calls[0][1].body)).toMatchObject({ name: "Kiran", role: "DRIVER" });
   expect(document.activeElement).toBe(box.querySelector("[name=email]"));
 });
+
+it("only fills in the form when a demo account is chosen", async () => {
+  const request = vi.fn();
+  vi.stubGlobal("fetch", request);
+  vi.stubGlobal("scrollTo", nothing);
+  const lab = { servers: [], phoneUrl: null, accounts: [{ role: "DRIVER" as const, name: "Ravi", email: "ravi@example.com", password: "demo-password" }] };
+  const entered = vi.fn();
+  act(() => root.render(<Auth scene={scene} path="/sign-in" lab={lab} onEnter={entered} />));
+  act(() => (box.querySelector(".guests button") as HTMLButtonElement).click());
+  expect((box.querySelector("[name=email]") as HTMLInputElement).value).toBe("ravi@example.com");
+  expect((box.querySelector("[name=password]") as HTMLInputElement).value).toBe("demo-password");
+  expect(request).not.toHaveBeenCalled();
+  expect(entered).not.toHaveBeenCalled();
+});

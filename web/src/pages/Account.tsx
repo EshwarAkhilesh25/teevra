@@ -3,13 +3,12 @@ import { call, type Lab, type Me, type Role } from "../api";
 import { useInstall } from "../ui/install";
 import { Button, Form, say } from "../ui/kit";
 import { Icon, ICON } from "../ui/Shell";
-import { demo } from "./Opening";
 
 const ROLES: Record<Role, { name: string; icon: keyof typeof ICON }> = { RIDER: { name: "Passenger", icon: "ride" }, DRIVER: { name: "Driver", icon: "drive" }, CONTROLLER: { name: "Control room", icon: "city" } };
 
-export type AccountProps = { me: Me; lab: Lab | null; setMe: (me: Me) => void; enter: (me: Me) => void; leave: () => Promise<void> };
+export type AccountProps = { me: Me; lab: Lab | null; setMe: (me: Me) => void; leave: (as?: Role) => Promise<void> };
 
-export function Account({ me, lab, setMe, enter, leave, tour }: AccountProps & { tour: () => void }) {
+export function Account({ me, lab, setMe, leave, tour }: AccountProps & { tour: () => void }) {
   const install = useInstall();
   const [renaming, setRenaming] = useState(false);
   return (
@@ -27,11 +26,11 @@ export function Account({ me, lab, setMe, enter, leave, tour }: AccountProps & {
       {lab && (
         <>
           <h2>See the other sides</h2>
-          <p className="soft">In this demo, you can change places at any time. Rides that are underway go on.</p>
-          <ul className="rows">{(Object.keys(ROLES) as Role[]).filter((role) => role !== me.role).map((role) => <li key={role}><Button className="row" onPress={async () => enter(await demo(lab, role))}><Icon path={ICON[ROLES[role].icon]} /><span><b>{ROLES[role].name}</b><small>as {lab.accounts.find((guest) => guest.role === role)!.name}</small></span><Icon path={ICON.go} /></Button></li>)}</ul>
+          <p className="soft">This signs you out and prepares the sign-in for the demo account. Rides that are underway go on.</p>
+          <ul className="rows">{(Object.keys(ROLES) as Role[]).filter((role) => role !== me.role).map((role) => <li key={role}><Button className="row" onPress={() => leave(role)}><Icon path={ICON[ROLES[role].icon]} /><span><b>{ROLES[role].name}</b><small>as {lab.accounts.find((guest) => guest.role === role)!.name}</small></span><Icon path={ICON.go} /></Button></li>)}</ul>
         </>
       )}
-      <Button className="button quiet wide" onPress={leave}>Sign out</Button>
+      <Button className="button quiet wide" onPress={() => leave()}>Sign out</Button>
     </>
   );
 }

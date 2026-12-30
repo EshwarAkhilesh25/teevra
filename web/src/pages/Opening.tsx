@@ -1,19 +1,11 @@
 import qrcode from "qrcode-generator";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { call, type Lab, type Me, type Role } from "../api";
+import type { Lab } from "../api";
 import type { CityScene, Shot } from "../city/scene";
 import { useLive } from "../live";
-import { Button, Link } from "../ui/kit";
+import { Link } from "../ui/kit";
 import { Roll, Vehicle } from "../ui/motion";
-import { Icon, ICON, Mark } from "../ui/Shell";
-
-const DEMOS: { role: Role; name: string; icon: keyof typeof ICON }[] = [{ role: "RIDER", name: "Passenger", icon: "ride" }, { role: "DRIVER", name: "Driver", icon: "drive" }, { role: "CONTROLLER", name: "Control room", icon: "city" }];
-
-/** One press signs in with an account of the demo. */
-export const demo = async (lab: Lab, role: Role) => {
-  const guest = lab.accounts.find((account) => account.role === role)!;
-  return call<Me>("POST", "/session", { email: guest.email, password: guest.password });
-};
+import { Mark } from "../ui/Shell";
 
 /** Each part of the page has its own view of the city. Scrolling flies from one to the next. */
 const VIEWS: ((scene: CityScene) => [Shot, number])[] = [
@@ -24,7 +16,7 @@ const VIEWS: ((scene: CityScene) => [Shot, number])[] = [
   (scene) => [scene.shotOf("Cable Bridge", 66, 1.14, 0.25), 0.05],
 ];
 
-export function Opening({ scene, lab, onEnter }: { scene: CityScene; lab: Lab | null; onEnter: (me: Me) => void }) {
+export function Opening({ scene, lab }: { scene: CityScene; lab: Lab | null }) {
   const { cars } = useLive();
   const [part, setPart] = useState(0);
   const page = useRef<HTMLDivElement>(null);
@@ -54,12 +46,7 @@ export function Opening({ scene, lab, onEnter }: { scene: CityScene; lab: Lab | 
   const start = (
     <div className="start">
       <div className="pair"><Link href="/register" className="button">Get started</Link><Link href="/sign-in" className="button quiet">Sign in</Link></div>
-      {lab && (
-        <div className="demos">
-          <p>Or try it at once, without an account, as</p>
-          <div>{DEMOS.map(({ role, name, icon }) => <Button key={role} className="demo" onPress={async () => onEnter(await demo(lab, role))}><Icon path={ICON[icon]} />{name}</Button>)}</div>
-        </div>
-      )}
+      {lab && <p className="soft">Just looking around? The sign-in page has demo accounts.</p>}
     </div>
   );
   const shown = (i: number) => (part === i ? "shown" : "");

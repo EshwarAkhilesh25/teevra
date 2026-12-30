@@ -59,8 +59,8 @@ public class Demo {
       }
     }
     System.out.printf(
-        "%n  Teevra is running at %s%n%n  Choose on the first page whether you want to ride, drive"
-            + " or run the city.%n%n",
+        "%n  Teevra is running at %s%n%n  Create an account, or sign in with a demo account from the"
+            + " sign-in page.%n%n",
         cluster.url());
     if (phoneUrl != null) {
       System.out.printf("  On a phone in the same Wi-Fi, open %s%n%n", phoneUrl);

@@ -27,6 +27,7 @@ function App() {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [city, setCity] = useState<CityMap | null>(null);
   const [scene, setScene] = useState<CityScene | null>(null);
+  const [suggested, setSuggested] = useState<Role | null>(null);
   const [lab, setLab] = useState<Lab | null>(null);
   const [onPick, setOnPick] = useState<{ pick: (picked: Picked) => void }>({ pick: () => {} });
 
@@ -41,7 +42,7 @@ function App() {
   useEffect(() => { if (me !== undefined) live.restart(); }, [me?.id, me === undefined]);
 
   const enter = useCallback((user: Me) => { scrollTo({ top: 0, behavior: "instant" }); setMe(user); go(HOME[user.role], true); }, []);
-  const leave = useCallback(async () => { await call("DELETE", "/session"); setMe(null); go("/", true); }, []);
+  const leave = useCallback(async (as?: Role) => { await call("DELETE", "/session"); setSuggested(as ?? null); setMe(null); go(as ? "/sign-in" : "/", true); }, []);
   const listen = useCallback((pick: (picked: Picked) => void) => { setOnPick({ pick }); return () => setOnPick({ pick: () => {} }); }, []);
 
   const handbook = path === "/handbook";
@@ -51,11 +52,11 @@ function App() {
 
   if (me === undefined || !city) return <div className="loading" role="status"><Mark /><span className="hidden">Teevra is opening</span></div>;
   if (handbook) return <Handbook me={me} />;
-  const shared = { path: right, city, listen, leave, lab, setMe, enter };
+  const shared = { path: right, city, listen, leave, lab, setMe };
   return (
     <>
       <CityView city={city} onReady={setScene} onPick={onPick.pick} />
-      {scene && !me && (right === "/" ? <Opening scene={scene} lab={lab} onEnter={enter} /> : <Auth scene={scene} path={right} lab={lab} onEnter={enter} />)}
+      {scene && !me && (right === "/" ? <Opening scene={scene} lab={lab} /> : <Auth scene={scene} path={right} lab={lab} suggested={suggested} onEnter={enter} />)}
       {scene && me && (
         <>
           <Tabs me={me} path={path} />

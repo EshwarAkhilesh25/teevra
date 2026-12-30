@@ -223,9 +223,9 @@ input[type=range]:active::-webkit-slider-thumb { transform: scale(1.2); }
 .opening section > p { max-width: 32rem; font-size: 1.1rem; }
 .opening .question { font-size: 1.42rem; line-height: 1.35; font-weight: 640; color: var(--amber); }
 .start { max-width: 28rem; } .pair { display: grid; grid-template-columns: 1.4fr 1fr; gap: .6rem; } .pair .button { text-align: center; padding-block: .9rem; font-size: 1.1rem; } .pair .quiet { background: rgb(16 21 58 / .85); border-color: var(--soft); }
-.demos { margin-top: 1.1rem; } .demos p { color: var(--soft); margin-bottom: .5rem; } .demos > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; } .demo { display: grid; justify-items: center; gap: .3rem; background: rgb(27 33 82 / .92); border: 0; border-radius: 16px; padding: .7rem .4rem; font-weight: 640; font-size: .98rem; transition: transform .35s var(--spring), background .2s; } .demo:hover { background: var(--line); transform: translateY(-3px); } .demo:active { transform: scale(.95); } .demo .glyph { color: var(--amber); }
 .loading { position: fixed; inset: 0; display: grid; place-items: center; } .loading .mark { width: 5rem; height: 5rem; }
 .auth { position: relative; z-index: 2; background: var(--panel); } .auth .step { margin-bottom: 1.3rem; } .auth .guests { margin-top: 1.8rem; border-top: 1px solid var(--line); padding-top: 1.3rem; } .guests .rows { margin-top: .6rem; } .auth > * { animation: enter .45s var(--glide) backwards; }
+.start > .soft { margin-top: 1rem; } .guests [aria-pressed=true] { background: var(--raised); box-shadow: inset 0 0 0 2px var(--amber); }
 .guests p b { color: var(--ink); }
 .matching { max-width: 30rem; } .matching svg { width: 100%; overflow: visible; }
 .matching > svg > path { stroke-width: 4; stroke-linecap: round; stroke-dasharray: 9 9; animation: flow 1s linear infinite; transition: d .7s var(--glide); stroke: var(--aqua); } .matching > svg > .two { stroke: var(--rose); }
