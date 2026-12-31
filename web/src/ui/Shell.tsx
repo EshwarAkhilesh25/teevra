@@ -47,7 +47,7 @@ type Snap = "low" | "middle" | "high";
  * Holds what you can do. On a phone it can be pulled up and down anywhere; on a larger screen it stays at the side.
  * With `yields`, it also makes room by itself as soon as somebody touches the map, or while `aside` is set.
  */
-export function Sheet({ scene, label, children, footer, full = false, yields = false, aside = false, view }: { scene: CityScene; label: string; children: ReactNode; footer?: ReactNode; full?: boolean; yields?: boolean; aside?: boolean; view: string }) {
+export function Sheet({ scene, label, children, footer, full = false, yields = false, aside = false, more = "Show more", view }: { scene: CityScene; label: string; children: ReactNode; footer?: ReactNode; full?: boolean; yields?: boolean; aside?: boolean; more?: string; view: string }) {
   const sheet = useRef<HTMLElement>(null);
   const [snap, setSnap] = useState<Snap>("middle");
   const [pulled, setPulled] = useState<number | null>(null);
@@ -128,25 +128,24 @@ export function Sheet({ scene, label, children, footer, full = false, yields = f
         onPointerUp={() => letGo(pulled ?? 0)}
         onPointerCancel={() => setPulled(null)}
         onClick={() => { if (!start.current.moved) setSnap(snap === "low" ? "middle" : "low"); start.current.moved = false; }}
-      ><i />{yields && <span>{snap === "low" ? "Show the controls" : "Show the map"}</span>}</button>
+      ><i />{(yields || snap === "low") && <span>{snap === "low" ? more : "Show the map"}</span>}</button>
       <div className="content" key={view} onClick={() => snap === "low" && setSnap("middle")}>{children}</div>
       {footer && <div className="footer">{footer}</div>}
     </section>
   );
 }
 
-/** Appears when somebody has moved the map away from the car it was following. */
-export function FollowButton({ scene, active }: { scene: CityScene; active: boolean }) {
+/** Appears when somebody has moved the map, and brings back what the page shows. */
+export function Return({ scene }: { scene: CityScene }) {
   const [away, setAway] = useState(false);
   useEffect(() => {
-    setAway(false);
-    if (!active) return;
     const canvas = document.querySelector(".city canvas")!;
-    const moved = () => setAway(true);
+    const moved = () => setAway(true), returned = () => setAway(false);
     canvas.addEventListener("moved", moved);
-    return () => canvas.removeEventListener("moved", moved);
-  }, [active]);
-  return active && away ? <button type="button" className="follow" onClick={() => { scene.lead(); setAway(false); }}><Icon path={ICON.follow} />Follow the car</button> : null;
+    canvas.addEventListener("returned", returned);
+    return () => { canvas.removeEventListener("moved", moved); canvas.removeEventListener("returned", returned); };
+  }, [scene]);
+  return away ? <button type="button" className="follow" onClick={() => scene.goBack()}><Icon path={ICON.follow} />{scene.isFollowing ? "Follow the car" : "Centre the map"}</button> : null;
 }
 
 export function Legend() {

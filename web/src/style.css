@@ -281,7 +281,7 @@ dialog > header { display: flex; justify-content: space-between; align-items: ce
 @media (max-width: 47.49rem) {
   .tabs { inset: auto 0 0; height: var(--tabs); padding-bottom: env(safe-area-inset-bottom); } .tabs .mark { display: none; } .tabs a { flex: 1; }
   .sheet { left: 0; right: 0; bottom: calc(var(--tabs) - 1px); border-radius: 26px 26px 0 0; display: flex; flex-direction: column; max-height: 68dvh; transition: translate .5s var(--glide), max-height .5s var(--glide); translate: 0 var(--pulled); }
-  .sheet.high { max-height: calc(100dvh - var(--tabs) - 3.5rem); min-height: calc(100dvh - var(--tabs) - 3.5rem); } .sheet.low { translate: 0 calc(100% - 5.6rem + var(--pulled)); } .sheet.held { transition: none; }
+  .sheet.high { max-height: calc(100dvh - var(--tabs) - 3.5rem); } .sheet.low { translate: 0 calc(100% - 5.6rem + var(--pulled)); } .sheet.held { transition: none; }
   .handle { flex: none; width: 100%; height: 1.75rem; background: none; border: 0; display: grid; place-items: center; touch-action: none; cursor: grab; } .handle i { width: 2.7rem; height: .3rem; border-radius: 1rem; background: var(--soft); }
   .handle:has(span) { height: 2.9rem; align-content: center; gap: .3rem; } .handle span { font-size: .92rem; font-weight: 640; color: var(--soft); } .sheet.low:has(.handle span) { translate: 0 calc(100% - 3.1rem + var(--pulled)); }
   .closer { left: .8rem; right: .8rem; bottom: calc(var(--tabs) + 3.7rem); }
@@ -292,7 +292,7 @@ dialog > header { display: flex; justify-content: space-between; align-items: ce
   h1 { font-size: 1.55rem; }
   dialog { width: 100vw; max-width: none; margin-bottom: 0 !important; border-radius: 26px 26px 0 0; padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); } dialog[open] { animation: rise .35s var(--glide); }
   .legend { top: max(.7rem, env(safe-area-inset-top)); left: 50%; translate: -50%; white-space: nowrap; font-size: .86rem; gap: .85rem; }
-  .follow { top: 3.6rem; left: 50%; translate: -50%; white-space: nowrap; }
+  .follow { top: 3.6rem; left: 50%; translate: -50%; white-space: nowrap; } .figures ~ .follow { top: 7.2rem; }
   .figures { top: 0; padding-top: calc(max(.7rem, env(safe-area-inset-top)) + 2.4rem) !important; left: 0; right: 0; overflow-x: auto; gap: 1.5rem; padding: .5rem 1.1rem 1.4rem; pointer-events: auto; scrollbar-width: none; background: linear-gradient(rgb(8 12 36 / .95) 60%, transparent); } .figures dd { font-size: 1.35rem; } .figures dt { font-size: .84rem; }
   .opening::before { background: linear-gradient(transparent 22%, rgb(8 12 36 / .82) 52%, rgb(8 12 36 / .96) 78%); }
   .opening section { justify-content: flex-end; padding: 5rem 1.2rem max(1.6rem, env(safe-area-inset-bottom)); max-width: none; } .opening section > * + * { margin-top: .85rem; }

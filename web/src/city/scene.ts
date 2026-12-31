@@ -76,6 +76,10 @@ export class CityScene {
   private following: number | null = null;
   /** Whether the camera follows the car, too. It stops when somebody moves the map. */
   private leading = false;
+  /** Somebody has moved the map since we last chose the view. */
+  private touched = false;
+  /** Shows again what the page last wanted to show. */
+  private lastView = () => {};
   private goal: Shot | null = null;
   private pace = 2.6;
   private drift = 0;
@@ -91,10 +95,13 @@ export class CityScene {
     this.build();
     this.controls = new MapControls(this.camera, canvas);
     Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.08, minDistance: 22, maxDistance: 1500, minPolarAngle: 0.1, maxPolarAngle: 1.36, zoomToCursor: true });
+    // Two fingers zoom and move. If they could also turn and tip the map, that would happen by accident all the time.
+    this.controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN };
     this.controls.addEventListener("start", () => {
       this.goal = this.framed = null;
       this.leading = false;
       this.drift = 0;
+      this.touched = true;
       this.canvas.dispatchEvent(new Event("moved"));
     });
     this.place({ x: 0, z: 40, distance: 620, tilt: 0.7, turn: 0 });
@@ -655,6 +662,18 @@ export class CityScene {
     this.pace = pace;
     this.drift = this.options.still ? 0 : drift;
     this.leading = false;
+    this.remember(() => this.fly(shot, pace, drift));
+  }
+
+  private remember(view: () => void) {
+    this.lastView = view;
+    this.touched = false;
+    this.canvas.dispatchEvent(new Event("returned"));
+  }
+
+  /** Back to the view of this page, after somebody has looked elsewhere. */
+  goBack() {
+    this.lastView();
   }
 
   /** Looks at a landmark from a good distance. */
@@ -670,6 +689,8 @@ export class CityScene {
     this.controls.domElement!.style.touchAction = free ? "none" : "auto";
   }
 
+  get isFollowing() { return this.following !== null; }
+
   follow(car: number | null, label = "") {
     this.following = car;
     this.followLabel.textContent = label;
@@ -683,6 +704,7 @@ export class CityScene {
     this.pace = 2.2;
     this.goal = null;
     this.drift = 0;
+    this.remember(() => this.lead());
   }
 
   /** Moves so that all of these junctions are in view. */
@@ -704,6 +726,7 @@ export class CityScene {
     const lift = (((above - around) / 5) * reach * distance) / height / Math.cos(tilt);
     this.fly({ x: middle.x, z: middle.z - lift, distance, tilt, turn: 0 }, 2.4);
     this.framed = junctions;
+    this.remember(() => this.frameJunctions(junctions));
   }
 
   overview() {
@@ -934,6 +957,39 @@ export class CityScene {
     }
     if (this.controls.enabled) this.controls.update();
     this.controls.target.y = 0;
+    if (this.controls.enabled && this.touched) this.restrain(seconds);
+  }
+
+  /** Whatever fingers do, the city keeps filling the screen: gently brings the camera back if it went too far. */
+  private restrain(seconds: number) {
+    const ease = this.options.still ? 1 : 1 - Math.exp(-seconds * 12);
+    const now = this.angles();
+    // Close to the ground you may look ahead, from far above only down.
+    const height = Math.max(0, Math.min(1, Math.log(now.distance / 80) / Math.log(5)));
+    const flattest = 1.25 - 0.55 * height;
+    if (now.tilt > flattest) now.tilt += (flattest - now.tilt) * ease;
+
+    const { clientWidth, clientHeight } = this.canvas;
+    const [left, bottom] = this.padding;
+    const [west, east, north, south] = [this.X(0), this.X(this.city.drawing.width), this.Z(0), this.Z(this.city.drawing.height)];
+    const seen = { west: Infinity, east: -Infinity, north: Infinity, south: -Infinity };
+    for (const x of [(2 * left) / clientWidth - 1, 1]) for (const y of [(2 * bottom) / clientHeight - 1, 1]) {
+      const ray = new THREE.Vector3(x, y, 0.5).unproject(this.camera).sub(this.camera.position).normalize();
+      // Near the horizon only what is not too far away counts.
+      const reach = Math.min(ray.y < 0 ? this.camera.position.y / -ray.y : Infinity, now.distance * 1.9);
+      const [atX, atZ] = [this.camera.position.x + ray.x * reach, this.camera.position.z + ray.z * reach];
+      seen.west = Math.min(seen.west, atX); seen.east = Math.max(seen.east, atX);
+      seen.north = Math.min(seen.north, atZ); seen.south = Math.max(seen.south, atZ);
+    }
+    const spare = -2;
+    const share = Math.min((east - west + 2 * spare) / (seen.east - seen.west), (south - north + 2 * spare) / (seen.south - seen.north));
+    if (share < 1) now.distance *= 1 + (share - 1) * ease;
+    const back = (low: number, high: number, from: number, to: number) =>
+      high - low > to - from + 2 * spare ? (from + to - low - high) / 2 : low < from - spare ? from - spare - low : high > to + spare ? to + spare - high : 0;
+    now.x += back(seen.west, seen.east, west, east) * ease;
+    now.z += back(seen.north, seen.south, north, south) * ease;
+    this.place(now);
+    this.camera.lookAt(this.controls.target);
   }
 
   private placeLabels() {

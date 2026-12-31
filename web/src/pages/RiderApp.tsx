@@ -6,7 +6,7 @@ import { live, useLive } from "../live";
 import { back, go } from "../router";
 import { ago, Button, buzz, clock, Dialog, kilometers, minutes, rupees, say } from "../ui/kit";
 import { Journey, Roll, Slide, useProgress, Vehicle } from "../ui/motion";
-import { FollowButton, Icon, ICON, Legend, Sheet, StepHead } from "../ui/Shell";
+import { Icon, ICON, Legend, Return, Sheet, StepHead } from "../ui/Shell";
 import { Tour, useTour, type Stop } from "../ui/Tour";
 import { Account, type AccountProps } from "./Account";
 
@@ -81,7 +81,7 @@ export function RiderApp(shared: Shared) {
   return (
     <>
       {screen ? <Sheet scene={scene} label="Your ride" view={screen.view} full={"full" in screen}>{screen.content}</Sheet> : <Options scene={scene} city={city} plan={plan} pickup={plan.pickup} dropoff={plan.dropoff!} edit={edit} swap={() => setPlan({ pickup: plan.dropoff!, dropoff: plan.pickup, editing: "dropoff" })} />}
-      <FollowButton scene={scene} active={!!riding?.driver && path === "/ride"} />
+      <Return scene={scene} />
       {cancelling && riding && <CancelDialog trip={riding} onClose={() => setCancelling(false)} />}
       {screen?.view === "home" && <Legend />}
       {tour.running && screen?.view === "home" && <Tour stops={TOUR} onEnd={tour.end} />}
@@ -250,7 +250,7 @@ function Options({ scene, city, plan, pickup, dropoff, edit, swap }: { scene: Ci
     go("/ride", true);
   };
   return (
-    <Sheet scene={scene} label="Choose a car" view="options" footer={quote && <Slide onDone={book}>Slide to book for <Roll text={rupees(quote.farePaise)} /></Slide>}>
+    <Sheet scene={scene} label="Choose a car" view="options" more="Choose your car" footer={quote && <Slide onDone={book}>Slide to book for <Roll text={rupees(quote.farePaise)} /></Slide>}>
       <StepHead title="Choose your ride" onBack={() => back("/ride")} />
       <div className="route">
         <button type="button" className="field pickup" onClick={() => edit("pickup")}><span>From</span>{city.describe(plan.pickup)}</button>

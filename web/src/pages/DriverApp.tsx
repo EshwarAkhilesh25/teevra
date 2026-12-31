@@ -3,7 +3,7 @@ import { call, type DriverView, type Kind, type Trip } from "../api";
 import { useLive } from "../live";
 import { ago, Button, buzz, kilometers, minutes, rupees, say } from "../ui/kit";
 import { Journey, Roll, useCountdown, useProgress, Vehicle } from "../ui/motion";
-import { FollowButton, Sheet } from "../ui/Shell";
+import { Return, Sheet } from "../ui/Shell";
 import { Tour, useTour, type Stop } from "../ui/Tour";
 import { go } from "../router";
 import { Account } from "./Account";
@@ -70,7 +70,7 @@ export function DriverApp(shared: Shared) {
         {content}
         {view && path === "/drive" && !offered && <dl className="day"><div><dt>Earned</dt><dd><Roll text={rupees(view.todayPaise)} /></dd></div><div><dt>Rides</dt><dd><Roll text={String(view.todayTrips)} /></dd></div><div><dt>Rating</dt><dd>{view.driver.rating.toFixed(1)}</dd></div></dl>}
       </Sheet>
-      <FollowButton scene={scene} active={online && path === "/drive"} />
+      <Return scene={scene} />
       {tour.running && path === "/drive" && <Tour stops={TOUR} onEnd={tour.end} />}
     </>
   );

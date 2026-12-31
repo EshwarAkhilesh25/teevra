@@ -4,7 +4,7 @@ import { useLive } from "../live";
 import { Lines } from "../ui/charts";
 import { Button, buzz, minutes, rupees, say } from "../ui/kit";
 import { Roll } from "../ui/motion";
-import { Icon, ICON, Legend, Sheet } from "../ui/Shell";
+import { Icon, ICON, Legend, Return, Sheet } from "../ui/Shell";
 import { Tour, useTour, type Stop } from "../ui/Tour";
 import { go } from "../router";
 import { Account } from "./Account";
@@ -57,7 +57,7 @@ export function ControlRoom({ setLab, ...shared }: Shared & { setLab: (lab: Lab)
         <Figure name="Until pickup" value={totals.waitSeconds ? minutes(totals.waitSeconds) : "–"} />
         <Figure name="Fares, last hour" value={rupees(totals.revenuePaise)} />
       </dl>
-      <Sheet scene={scene} label="Controls" view="control" yields aside={closing}>
+      <Sheet scene={scene} label="Controls" view="control" yields aside={closing} more="Show the controls">
         <div className="parts" role="tablist" aria-label="Control room">{PARTS.map((name) => <button key={name} role="tab" aria-selected={part === name} onClick={() => setPart(name)}>{name}</button>)}</div>
         <div role="tabpanel" aria-label={part} key={part} className="part">
           {part === "Levers" && <Levers most={lab?.maxDrivers ?? 3000} settings={conditions.settings} closed={closed!} closing={closing} setClosing={setClosing} />}
@@ -66,6 +66,7 @@ export function ControlRoom({ setLab, ...shared }: Shared & { setLab: (lab: Lab)
         </div>
       </Sheet>
       {closing && <p className="closer" role="status"><span>Press a street or bridge on the map to close or open it.</span><button type="button" className="button small" onClick={() => setClosing(false)}>Done</button></p>}
+      <Return scene={scene} />
       <Legend />
       {tour.running && <Tour stops={TOUR} onEnd={tour.end} />}
     </>
