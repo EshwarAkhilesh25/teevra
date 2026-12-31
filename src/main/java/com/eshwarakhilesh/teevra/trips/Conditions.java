@@ -7,6 +7,7 @@ import com.eshwarakhilesh.teevra.live.Signal;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.locks.ReentrantLock;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -23,6 +24,7 @@ public class Conditions {
   private final CityMap city;
   private final JdbcClient jdbc;
   private final Peers peers;
+  private final ReentrantLock refreshing = new ReentrantLock();
   private volatile State state;
   private volatile Traffic traffic;
 
@@ -48,17 +50,24 @@ public class Conditions {
   }
 
   @Scheduled(fixedDelay = 2000)
-  synchronized void refresh() {
-    Settings settings =
-        jdbc.sql("select drivers, demand, rush_hour, rain from settings")
-            .query(Settings.class)
-            .single();
-    List<Integer> closed =
-        jdbc.sql("select street from closed_streets order by street").query(Integer.class).list();
-    State fresh = new State(settings, closed);
-    if (!fresh.equals(state)) {
-      traffic = new Traffic(city, settings.rushHour(), settings.rain(), closed);
-      state = fresh;
+  void refresh() {
+    // Not synchronized: on Java 21, a virtual thread that waits for the database in a synchronized
+    // block keeps its processor. With a single one, nobody else could give their connection back.
+    refreshing.lock();
+    try {
+      Settings settings =
+          jdbc.sql("select drivers, demand, rush_hour, rain from settings")
+              .query(Settings.class)
+              .single();
+      List<Integer> closed =
+          jdbc.sql("select street from closed_streets order by street").query(Integer.class).list();
+      State fresh = new State(settings, closed);
+      if (!fresh.equals(state)) {
+        traffic = new Traffic(city, settings.rushHour(), settings.rain(), closed);
+        state = fresh;
+      }
+    } finally {
+      refreshing.unlock();
     }
   }
 

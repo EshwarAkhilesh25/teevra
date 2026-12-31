@@ -28,7 +28,7 @@ services:
       - key: JAVA_TOOL_OPTIONS
         value: >-
           -Xmx200m -Xss512k -XX:MaxMetaspaceSize=130m -XX:ReservedCodeCacheSize=48m
-          -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+          -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Djdk.virtualThreadScheduler.parallelism=4
 databases:
   - name: teevra-db
     plan: free
