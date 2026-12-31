@@ -72,7 +72,7 @@ class HostedTest {
   @Test
   void theAddressOfTheDatabaseIsTakenApart() {
     try {
-      TeevraApplication.useDatabaseUrl("postgresql://me:p%40ss+w@db.example/teevra?sslmode=require");
+      TeevraApplication.useDatabaseUrl("postgresql://me:p%40ss+w@db-pooler.example/teevra?sslmode=require");
       assertThat(System.getProperty("spring.datasource.url")).isEqualTo("jdbc:postgresql://db.example/teevra?sslmode=require");
       assertThat(System.getProperty("spring.datasource.username")).isEqualTo("me");
       assertThat(System.getProperty("spring.datasource.password")).isEqualTo("p@ss+w");

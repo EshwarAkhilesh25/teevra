@@ -112,10 +112,11 @@ Phones can install Teevra as an app where it is served over HTTPS. Your load bal
 
 ## Put it on the internet
 
-The page can live on Vercel and the server with its database on Render:
+The page can live on Vercel, the server on Render and the database on Neon. All three have free plans:
 
-1. **Render:** choose *New*, then *Blueprint*, and pick this repository. [render.yaml](render.yaml) describes the server and the database.
-2. **Vercel:** import this repository and set the *Root Directory* to `web`. [web/vercel.json](web/vercel.json) does the rest.
+1. **Neon:** create a project in Singapore and copy its connection string.
+2. **Render:** choose *New*, then *Blueprint*, and pick this repository. [render.yaml](render.yaml) describes the server. Enter the connection string as `DATABASE_URL`.
+3. **Vercel:** import this repository and set the *Root Directory* to `web`. [web/vercel.json](web/vercel.json) does the rest.
 
 If Render or Vercel give you other addresses than `teevra-eshwar`, change them in both files. Requests go through Vercel, so the session cookie stays with the page. Vercel doesn't pass on WebSockets, so the live connection goes straight to the server. The browser sends no cookie there, so the page brings a signed ticket that is valid for 30 seconds.
 

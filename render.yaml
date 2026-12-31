@@ -1,4 +1,4 @@
-# Hosts the server and its database on Render. The web page is on Vercel, see web/vercel.json.
+# Hosts the server on Render. The web page is on Vercel, see web/vercel.json.
 services:
   - type: web
     name: teevra-eshwar
@@ -8,8 +8,9 @@ services:
     healthCheckPath: /actuator/health
     autoDeployTrigger: checksPass
     envVars:
+      # The address of a free Neon database (neon.com). Entered in the dashboard of Render, never here.
       - key: DATABASE_URL
-        fromDatabase: { name: teevra-db, property: connectionString }
+        sync: false
       - key: CLUSTER_SECRET
         generateValue: true
       - key: WEB_URLS
@@ -29,9 +30,3 @@ services:
         value: >-
           -Xmx200m -Xss512k -XX:MaxMetaspaceSize=130m -XX:ReservedCodeCacheSize=48m
           -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Djdk.virtualThreadScheduler.parallelism=4
-databases:
-  - name: teevra-db
-    plan: free
-    region: singapore
-    postgresMajorVersion: "16"
-    ipAllowList: []
