@@ -110,7 +110,7 @@ function Matching() {
       <svg viewBox="0 0 420 170" role="img" aria-label="Two passengers and two cars. Giving each passenger the nearest car means 16 minutes of waiting, choosing for both at once means 11 minutes.">
         <path className="one" d={fair ? "M150 50L48 104" : "M150 50L232 108"} /><path className="pair" d={fair ? "M310 50L232 108" : "M310 50L48 104"} />
         <circle className="person a" cx={150} cy={44} r={13} /><circle className="person b" cx={310} cy={44} r={13} />
-        <text x={150} y={20}>Asha</text><text x={310} y={20}>Imran</text>
+        <text x={150} y={20}>Eshwar</text><text x={310} y={20}>Imran</text>
         <text className="time" x={fair ? 78 : 208} y={fair ? 68 : 74}>{fair ? "6 min" : "4 min"}</text><text className="time" x={fair ? 292 : 262} y={fair ? 94 : 92}>{fair ? "5 min" : "12 min"}</text>
         <svg x={12} y={96} width={76} height={54} viewBox="0 0 82 54"><Vehicle kind="AUTO" /></svg><svg x={196} y={100} width={76} height={54} viewBox="0 0 82 54"><Vehicle kind="AUTO" /></svg>
       </svg>

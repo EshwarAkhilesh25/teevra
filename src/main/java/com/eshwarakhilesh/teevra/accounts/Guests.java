@@ -20,9 +20,9 @@ public final class Guests {
 
   public static final List<Guest> ALL =
       List.of(
-          new Guest(Role.RIDER, "Asha", "asha@example.com", "demo-password"),
-          new Guest(Role.DRIVER, "Ravi", "ravi@example.com", "demo-password"),
-          new Guest(Role.CONTROLLER, "Meera", "meera@example.com", "demo-password"));
+          new Guest(Role.RIDER, "Eshwar", "eshwar@example.com", "demo-password"),
+          new Guest(Role.DRIVER, "Akhilesh", "akhilesh@example.com", "demo-password"),
+          new Guest(Role.CONTROLLER, "Chowdary", "chowdary@example.com", "demo-password"));
 
   private Guests() {}
 

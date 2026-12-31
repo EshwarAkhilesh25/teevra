@@ -19,24 +19,24 @@ const fill = (name: string, value: string) => { (box.querySelector(`[name=${name
 const send = () => act(async () => { box.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
 
 it("signs in with what was typed", async () => {
-  const me = { id: "1", name: "Asha", email: "asha@example.com", role: "RIDER" };
+  const me = { id: "1", name: "Eshwar", email: "eshwar@example.com", role: "RIDER" };
   const request = vi.fn(async () => answer(200, me));
   vi.stubGlobal("fetch", request);
   const entered = show("/sign-in");
-  fill("email", "asha@example.com");
+  fill("email", "eshwar@example.com");
   fill("password", "demo-password");
   await send();
-  expect(request).toHaveBeenCalledWith("/api/session", expect.objectContaining({ method: "POST", body: JSON.stringify({ email: "asha@example.com", password: "demo-password" }) }));
+  expect(request).toHaveBeenCalledWith("/api/session", expect.objectContaining({ method: "POST", body: JSON.stringify({ email: "eshwar@example.com", password: "demo-password" }) }));
   expect(entered).toHaveBeenCalledWith(me);
 });
 
 it("says what is wrong and keeps what was typed", async () => {
   vi.stubGlobal("fetch", vi.fn(async () => answer(401, { detail: "Email or password is wrong" })));
   const entered = show("/sign-in");
-  fill("email", "asha@example.com");
+  fill("email", "eshwar@example.com");
   await send();
   expect(box.querySelector("[role=alert]")!.textContent).toBe("Email or password is wrong");
-  expect((box.querySelector("[name=email]") as HTMLInputElement).value).toBe("asha@example.com");
+  expect((box.querySelector("[name=email]") as HTMLInputElement).value).toBe("eshwar@example.com");
   expect(entered).not.toHaveBeenCalled();
 });
 
@@ -55,11 +55,11 @@ it("only fills in the form when a demo account is chosen", async () => {
   const request = vi.fn();
   vi.stubGlobal("fetch", request);
   vi.stubGlobal("scrollTo", nothing);
-  const lab = { servers: [], phoneUrl: null, accounts: [{ role: "DRIVER" as const, name: "Ravi", email: "ravi@example.com", password: "demo-password" }] };
+  const lab = { servers: [], phoneUrl: null, accounts: [{ role: "DRIVER" as const, name: "Akhilesh", email: "akhilesh@example.com", password: "demo-password" }] };
   const entered = vi.fn();
   act(() => root.render(<Auth scene={scene} path="/sign-in" lab={lab} onEnter={entered} />));
   act(() => (box.querySelector(".guests button") as HTMLButtonElement).click());
-  expect((box.querySelector("[name=email]") as HTMLInputElement).value).toBe("ravi@example.com");
+  expect((box.querySelector("[name=email]") as HTMLInputElement).value).toBe("akhilesh@example.com");
   expect((box.querySelector("[name=password]") as HTMLInputElement).value).toBe("demo-password");
   expect(request).not.toHaveBeenCalled();
   expect(entered).not.toHaveBeenCalled();
@@ -67,10 +67,10 @@ it("only fills in the form when a demo account is chosen", async () => {
 
 it("leads from registering to a sign-in that is filled in", () => {
   vi.stubGlobal("scrollTo", nothing);
-  const lab = { servers: [], phoneUrl: null, accounts: [{ role: "RIDER" as const, name: "Asha", email: "asha@example.com", password: "demo-password" }] };
+  const lab = { servers: [], phoneUrl: null, accounts: [{ role: "RIDER" as const, name: "Eshwar", email: "eshwar@example.com", password: "demo-password" }] };
   act(() => root.render(<Auth scene={scene} path="/register" lab={lab} onEnter={nothing} />));
   act(() => (box.querySelector(".guests button") as HTMLButtonElement).click());
   expect(location.pathname).toBe("/sign-in");
   act(() => root.render(<Auth scene={scene} path="/sign-in" lab={lab} onEnter={nothing} />));
-  expect((box.querySelector("[name=email]") as HTMLInputElement).value).toBe("asha@example.com");
+  expect((box.querySelector("[name=email]") as HTMLInputElement).value).toBe("eshwar@example.com");
 });

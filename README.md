@@ -37,7 +37,7 @@ You need JDK 21 to 24 and Node.js 22 or later:
 ./gradlew bootTestRun     # on Windows, double-click run-demo.bat
 ```
 
-This starts three servers, a load balancer, a temporary database and the city. Open http://localhost:8090. Create an account, or sign in with one of the demo accounts listed on the sign-in page: `asha@example.com` (passenger), `ravi@example.com` (driver) or `meera@example.com` (control room), all with the password `demo-password`.
+This starts three servers, a load balancer, a temporary database and the city. Open http://localhost:8090. Create an account, or sign in with one of the demo accounts listed on the sign-in page: `eshwar@example.com` (passenger), `akhilesh@example.com` (driver) or `chowdary@example.com` (control room), all with the password `demo-password`.
 
 **On your phone:** double-click `run-demo-phone.bat`, or set `TEEVRA_PHONE=1` before the command above. Then scan the code at the end of the first page with a phone in the same Wi-Fi. This opens the demo to your whole network, so use it only at home.
 

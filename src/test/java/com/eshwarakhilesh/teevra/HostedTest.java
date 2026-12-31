@@ -32,11 +32,11 @@ class HostedTest {
 
   @Test
   void aTicketOpensTheLiveConnectionFromThePage() {
-    try (Browser ravi = guest("ravi@example.com")) {
-      String ticket = ravi.json("GET", "/api/session/ticket", null).get("ticket").stringValue();
+    try (Browser driver = guest("akhilesh@example.com")) {
+      String ticket = driver.json("GET", "/api/session/ticket", null).get("ticket").stringValue();
       try (Browser elsewhere = new Browser(cluster.url()).watch(PAGE, "?ticket=" + ticket)) {
         elsewhere.waitFor(() -> elsewhere.latest.containsKey("driver"), 10, "his own data");
-        assertThat(elsewhere.latest.get("driver").at("/driver/name").stringValue()).isEqualTo("Ravi");
+        assertThat(elsewhere.latest.get("driver").at("/driver/name").stringValue()).isEqualTo("Akhilesh");
         elsewhere.waitFor(() -> elsewhere.cars > 0, 30, "the cars");
       }
       // Changed by a single letter, it is worth nothing. The public city is still there.
@@ -58,14 +58,14 @@ class HostedTest {
 
   @Test
   void guestsCannotSpoilItForOthers() {
-    try (Browser meera = guest("meera@example.com")) {
-      var invitation = meera.json("GET", "/api/lab", null);
+    try (Browser controller = guest("chowdary@example.com")) {
+      var invitation = controller.json("GET", "/api/lab", null);
       assertThat(invitation.get("accounts").size()).isEqualTo(3);
       assertThat(invitation.get("maxDrivers").intValue()).isEqualTo(300);
       assertThat(cluster.bean(JdbcClient.class).sql("select drivers from settings").query(Integer.class).single()).isEqualTo(300);
-      assertThat(meera.call("PUT", "/api/control/settings", Map.of("drivers", 301, "demand", 2, "rushHour", false, "rain", false)).statusCode()).isEqualTo(409);
-      assertThat(meera.call("PUT", "/api/control/settings", Map.of("drivers", 300, "demand", 2, "rushHour", false, "rain", false)).statusCode()).isEqualTo(204);
-      assertThat(meera.call("PUT", "/api/session", Map.of("name", "Something rude")).statusCode()).isEqualTo(403);
+      assertThat(controller.call("PUT", "/api/control/settings", Map.of("drivers", 301, "demand", 2, "rushHour", false, "rain", false)).statusCode()).isEqualTo(409);
+      assertThat(controller.call("PUT", "/api/control/settings", Map.of("drivers", 300, "demand", 2, "rushHour", false, "rain", false)).statusCode()).isEqualTo(204);
+      assertThat(controller.call("PUT", "/api/session", Map.of("name", "Something rude")).statusCode()).isEqualTo(403);
     }
   }
 
