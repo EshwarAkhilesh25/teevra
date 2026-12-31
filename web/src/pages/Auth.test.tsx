@@ -55,11 +55,11 @@ it("only fills in the form when a demo account is chosen", async () => {
   const request = vi.fn();
   vi.stubGlobal("fetch", request);
   vi.stubGlobal("scrollTo", nothing);
-  const lab = { servers: [], phoneUrl: null, accounts: [{ role: "DRIVER" as const, name: "Akhilesh", email: "akhilesh@example.com", password: "demo-password" }] };
+  const lab = { servers: [], phoneUrl: null, accounts: [{ role: "DRIVER" as const, name: "Nikhil", email: "nikhil@example.com", password: "demo-password" }] };
   const entered = vi.fn();
   act(() => root.render(<Auth scene={scene} path="/sign-in" lab={lab} onEnter={entered} />));
   act(() => (box.querySelector(".guests button") as HTMLButtonElement).click());
-  expect((box.querySelector("[name=email]") as HTMLInputElement).value).toBe("akhilesh@example.com");
+  expect((box.querySelector("[name=email]") as HTMLInputElement).value).toBe("nikhil@example.com");
   expect((box.querySelector("[name=password]") as HTMLInputElement).value).toBe("demo-password");
   expect(request).not.toHaveBeenCalled();
   expect(entered).not.toHaveBeenCalled();

@@ -21,8 +21,8 @@ public final class Guests {
   public static final List<Guest> ALL =
       List.of(
           new Guest(Role.RIDER, "Eshwar", "eshwar@example.com", "demo-password"),
-          new Guest(Role.DRIVER, "Akhilesh", "akhilesh@example.com", "demo-password"),
-          new Guest(Role.CONTROLLER, "Chowdary", "chowdary@example.com", "demo-password"));
+          new Guest(Role.DRIVER, "Nikhil", "nikhil@example.com", "demo-password"),
+          new Guest(Role.CONTROLLER, "Peter", "peter@example.com", "demo-password"));
 
   private Guests() {}
 

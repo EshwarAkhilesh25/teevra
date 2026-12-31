@@ -32,11 +32,11 @@ class HostedTest {
 
   @Test
   void aTicketOpensTheLiveConnectionFromThePage() {
-    try (Browser driver = guest("akhilesh@example.com")) {
+    try (Browser driver = guest("nikhil@example.com")) {
       String ticket = driver.json("GET", "/api/session/ticket", null).get("ticket").stringValue();
       try (Browser elsewhere = new Browser(cluster.url()).watch(PAGE, "?ticket=" + ticket)) {
         elsewhere.waitFor(() -> elsewhere.latest.containsKey("driver"), 10, "his own data");
-        assertThat(elsewhere.latest.get("driver").at("/driver/name").stringValue()).isEqualTo("Akhilesh");
+        assertThat(elsewhere.latest.get("driver").at("/driver/name").stringValue()).isEqualTo("Nikhil");
         elsewhere.waitFor(() -> elsewhere.cars > 0, 30, "the cars");
       }
       // Changed by a single letter, it is worth nothing. The public city is still there.
@@ -58,7 +58,7 @@ class HostedTest {
 
   @Test
   void guestsCannotSpoilItForOthers() {
-    try (Browser controller = guest("chowdary@example.com")) {
+    try (Browser controller = guest("peter@example.com")) {
       var invitation = controller.json("GET", "/api/lab", null);
       assertThat(invitation.get("accounts").size()).isEqualTo(3);
       assertThat(invitation.get("maxDrivers").intValue()).isEqualTo(300);
