@@ -13,7 +13,14 @@
     <title>Teevra</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- The same as Loading in main.tsx, for the time until the program has arrived. -->
+      <div class="loading" role="status">
+        <svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><path d="M17 8h27l-2.5 8H33l-7.5 24h-9L24 16h-9.5z" /><path class="wind" d="M4 20h13M2 27h12M7 34h6" /></svg>
+        <p><b>Getting Hyderabad ready…</b><br />This only takes a moment.</p>
+        <i></i>
+      </div>
+    </div>
     <noscript>Teevra needs JavaScript to draw the city.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

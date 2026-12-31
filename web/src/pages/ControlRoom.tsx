@@ -57,7 +57,7 @@ export function ControlRoom({ setLab, ...shared }: Shared & { setLab: (lab: Lab)
         <Figure name="Until pickup" value={totals.waitSeconds ? minutes(totals.waitSeconds) : "–"} />
         <Figure name="Fares, last hour" value={rupees(totals.revenuePaise)} />
       </dl>
-      <Sheet scene={scene} label="Controls" view="control">
+      <Sheet scene={scene} label="Controls" view="control" yields aside={closing}>
         <div className="parts" role="tablist" aria-label="Control room">{PARTS.map((name) => <button key={name} role="tab" aria-selected={part === name} onClick={() => setPart(name)}>{name}</button>)}</div>
         <div role="tabpanel" aria-label={part} key={part} className="part">
           {part === "Levers" && <Levers most={lab?.maxDrivers ?? 3000} settings={conditions.settings} closed={closed!} closing={closing} setClosing={setClosing} />}
@@ -65,6 +65,7 @@ export function ControlRoom({ setLab, ...shared }: Shared & { setLab: (lab: Lab)
           {part === "Servers" && <Servers report={report} lab={lab} setLab={setLab} colors={known.current} current={server} roundTrip={roundTrip} />}
         </div>
       </Sheet>
+      {closing && <p className="closer" role="status"><span>Press a street or bridge on the map to close or open it.</span><button type="button" className="button small" onClick={() => setClosing(false)}>Done</button></p>}
       <Legend />
       {tour.running && <Tour stops={TOUR} onEnd={tour.end} />}
     </>
@@ -93,7 +94,6 @@ function Levers({ most, settings, closed, closing, setClosing }: { most: number;
         <button aria-pressed={draft.rain} onClick={() => change({ rain: !draft.rain })}><Icon path={ICON.rain} />Heavy rain</button>
         <button aria-pressed={closing} onClick={() => setClosing(!closing)}><Icon path={ICON.close} />Close a street</button>
       </div>
-      {closing && <p className="hint" role="status">Now press a street or a bridge on the map. Press it again to open it.</p>}
       {closed.length > 0 && <p>{closed.length} {closed.length === 1 ? "street is" : "streets are"} closed. <Button className="plain" onPress={async () => { for (const street of closed) await call("PUT", `/control/streets/${street}`, { closed: false }); }}>Open {closed.length === 1 ? "it" : "all"}</Button></p>}
       <label>Drivers <output><Roll text={draft.drivers.toLocaleString("en-IN")} /></output><input type="range" min={100} max={most} step={100} value={draft.drivers} style={{ "--at": (draft.drivers - 100) / (most - 100) } as React.CSSProperties} onChange={(event) => change({ drivers: Number(event.target.value) })} /></label>
       <label>New passengers per second <output><Roll text={String(draft.demand)} /></output><input type="range" min={0} max={30} step={1} value={draft.demand} style={{ "--at": draft.demand / 30 } as React.CSSProperties} onChange={(event) => change({ demand: Number(event.target.value) })} /></label>

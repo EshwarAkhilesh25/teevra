@@ -49,7 +49,7 @@ input:not([type=range]) { background: var(--night); border: 1.5px solid var(--li
 .wheel i { display: block; height: 1em; font-style: inherit; }
 
 /* The city */
-.city { position: fixed; inset: 0; overflow: hidden; touch-action: none; }
+.city { position: fixed; inset: 0; overflow: hidden; }
 .city canvas { display: block; width: 100%; height: 100%; }
 .labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .labels span { position: absolute; left: 0; top: 0; white-space: nowrap; transition: opacity .3s; opacity: 0; }
@@ -180,6 +180,7 @@ details summary { cursor: pointer; font-weight: 660; padding: .3rem 0; } .way di
 .tiles button { display: grid; gap: .5rem; justify-items: start; text-align: left; background: var(--raised); border: 0; border-radius: 16px; padding: .8rem; font-weight: 660; line-height: 1.2; transition: transform .35s var(--spring), background .25s, color .25s; }
 .tiles button:active { transform: scale(.94); } .tiles button:hover { background: var(--line); }
 .tiles [aria-pressed=true] { background: var(--amber) !important; color: var(--on-amber); }
+.closer { position: fixed; z-index: 4; display: flex; align-items: center; gap: .9rem; background: rgb(8 12 36 / .94); border: 1px solid var(--amber); border-radius: 18px; padding: .6rem .7rem .6rem 1.1rem; } .closer .button { flex: none; }
 .hint { background: var(--night); border-left: 4px solid var(--amber); padding: .6rem .9rem; border-radius: 4px 12px 12px 4px; }
 .levers label { display: block; font-weight: 620; } .levers output { float: right; font-size: 1.15rem; font-weight: 750; font-style: italic; }
 input[type=range] { appearance: none; display: block; width: 100%; height: 2rem; background: none; margin: .1rem 0 0; }
@@ -223,7 +224,9 @@ input[type=range]:active::-webkit-slider-thumb { transform: scale(1.2); }
 .opening section > p { max-width: 32rem; font-size: 1.1rem; }
 .opening .question { font-size: 1.42rem; line-height: 1.35; font-weight: 640; color: var(--amber); }
 .start { max-width: 28rem; } .pair { display: grid; grid-template-columns: 1.4fr 1fr; gap: .6rem; } .pair .button { text-align: center; padding-block: .9rem; font-size: 1.1rem; } .pair .quiet { background: rgb(16 21 58 / .85); border-color: var(--soft); }
-.loading { position: fixed; inset: 0; display: grid; place-items: center; place-content: center; gap: 1.2rem; padding: 1.5rem; text-align: center; } .loading .mark { width: 5rem; height: 5rem; }
+.loading { position: fixed; inset: 0; display: grid; place-items: center; place-content: center; gap: 1.2rem; padding: 1.5rem; text-align: center; } .loading { justify-items: center; line-height: 1.6; color: var(--soft); } .loading .mark { width: 5rem; height: 5rem; } .loading b { color: var(--ink); font-size: 1.25rem; }
+.loading > i { width: 11rem; height: 4px; border-radius: 4px; background: var(--raised); overflow: hidden; } .loading > i::before { content: ""; display: block; width: 40%; height: 100%; border-radius: 4px; background: var(--amber); animation: along 1.4s ease-in-out infinite alternate; }
+@keyframes along { to { transform: translateX(150%); } }
 .auth { position: relative; z-index: 2; background: var(--panel); } .auth .step { margin-bottom: 1.3rem; } .auth .guests { margin-top: 1.8rem; border-top: 1px solid var(--line); padding-top: 1.3rem; } .guests .rows { margin-top: .6rem; } .auth > * { animation: enter .45s var(--glide) backwards; }
 .start > .soft { margin-top: 1rem; } .guests [aria-pressed=true] { background: var(--raised); box-shadow: inset 0 0 0 2px var(--amber); }
 .compact .rows { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-inline: 0; } .compact .row { flex-direction: column; gap: .35rem !important; text-align: center !important; background: var(--raised) !important; height: 100%; } .compact :is(small, .face) { display: none; } .compact .row { min-height: 3rem; justify-content: center; padding: .4rem .3rem; } .compact.guests { margin-top: 1.1rem; padding-top: 1rem; }
@@ -272,6 +275,7 @@ dialog > header { display: flex; justify-content: space-between; align-items: ce
   .auth { width: 29rem; min-height: 100dvh; padding: 2.2rem 2.4rem 3rem; margin-left: clamp(0rem, 6vw, 6rem); } .handle { display: none; }
   .follow { bottom: 1.2rem; left: calc(50% + 14.4rem); translate: -50%; } .legend { right: 1rem; bottom: 1rem; }
   .figures { left: 28.9rem; right: 0; top: 0; padding: 1rem 1.5rem 2.2rem; gap: .9rem 2.3rem; flex-wrap: wrap; background: linear-gradient(rgb(8 12 36 / .95) 50%, transparent); }
+  .closer { bottom: 4.6rem; left: calc(50% + 14.4rem); translate: -50%; width: max-content; max-width: calc(100vw - 32rem); }
   .note { top: auto; bottom: 1.4rem; left: calc(50% + 14.4rem); } .note p { animation-name: enter; }
 }
 @media (max-width: 47.49rem) {
@@ -279,6 +283,8 @@ dialog > header { display: flex; justify-content: space-between; align-items: ce
   .sheet { left: 0; right: 0; bottom: calc(var(--tabs) - 1px); border-radius: 26px 26px 0 0; display: flex; flex-direction: column; max-height: 68dvh; transition: translate .5s var(--glide), max-height .5s var(--glide); translate: 0 var(--pulled); }
   .sheet.high { max-height: calc(100dvh - var(--tabs) - 3.5rem); min-height: calc(100dvh - var(--tabs) - 3.5rem); } .sheet.low { translate: 0 calc(100% - 5.6rem + var(--pulled)); } .sheet.held { transition: none; }
   .handle { flex: none; width: 100%; height: 1.75rem; background: none; border: 0; display: grid; place-items: center; touch-action: none; cursor: grab; } .handle i { width: 2.7rem; height: .3rem; border-radius: 1rem; background: var(--soft); }
+  .handle:has(span) { height: 2.9rem; align-content: center; gap: .3rem; } .handle span { font-size: .92rem; font-weight: 640; color: var(--soft); } .sheet.low:has(.handle span) { translate: 0 calc(100% - 3.1rem + var(--pulled)); }
+  .closer { left: .8rem; right: .8rem; bottom: calc(var(--tabs) + 3.7rem); }
   .content { overflow-y: auto; overscroll-behavior: contain; padding: .1rem 1.2rem 1.1rem; } .footer { flex: none; padding: .3rem 1.2rem 1rem; }
   .sheet.full { inset: 0; max-height: none; min-height: 0; translate: none; border-radius: 0; z-index: 5; animation: rise .35s var(--glide); } .sheet.full .handle { display: none; } .sheet.full .content { flex: 1; padding-top: max(.8rem, env(safe-area-inset-top)); padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
   @keyframes rise { from { transform: translateY(12%); opacity: 0; } }

@@ -666,6 +666,8 @@ export class CityScene {
   /** On the opening page, touching the city would only get in the way of scrolling. */
   setFree(free: boolean) {
     this.controls.enabled = free;
+    // Where the city is only a background, a finger on it scrolls the page.
+    this.controls.domElement!.style.touchAction = free ? "none" : "auto";
   }
 
   follow(car: number | null, label = "") {

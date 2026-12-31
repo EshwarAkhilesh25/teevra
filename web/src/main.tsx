@@ -24,8 +24,9 @@ const PAGES: Record<Role, RegExp> = { RIDER: /^\/(ride(\/(search|map|options))?|
 
 function Loading() {
   const [slow, setSlow] = useState(false);
-  useEffect(() => { const timer = setTimeout(() => setSlow(true), 5000); return () => clearTimeout(timer); }, []);
-  return <div className="loading" role="status"><Mark />{slow ? <p>The server is waking up. This can take a minute or two.</p> : <span className="hidden">Teevra is opening</span>}</div>;
+  useEffect(() => { const timer = setTimeout(() => setSlow(true), 3500); return () => clearTimeout(timer); }, []);
+  // index.html shows the same, until this program has arrived.
+  return <div className="loading" role="status"><Mark /><p><b>Getting Hyderabad ready…</b><br />{slow ? "The server is waking up. The first visit can take a minute or two." : "This only takes a moment."}</p><i /></div>;
 }
 
 function App() {
@@ -65,6 +66,7 @@ function App() {
   const shared = { path: right, city, listen, leave, lab, setMe };
   return (
     <>
+      {!scene && <Loading />}
       <CityView city={city} onReady={setScene} onPick={onPick.pick} />
       {scene && !me && (right === "/" ? <Opening scene={scene} lab={lab} /> : <Auth scene={scene} path={right} lab={lab} suggested={suggested} onEnter={enter} />)}
       {scene && me && (

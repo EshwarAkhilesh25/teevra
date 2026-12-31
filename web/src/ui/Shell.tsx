@@ -43,14 +43,27 @@ export const StepHead = ({ title, onBack }: { title: string; onBack: () => void 
 
 type Snap = "low" | "middle" | "high";
 
-/** Holds what you can do. On a phone it can be pulled up and down; on a larger screen it stays at the side. */
-export function Sheet({ scene, label, children, footer, full = false, view }: { scene: CityScene; label: string; children: ReactNode; footer?: ReactNode; full?: boolean; view: string }) {
+/**
+ * Holds what you can do. On a phone it can be pulled up and down anywhere; on a larger screen it stays at the side.
+ * With `yields`, it also makes room by itself as soon as somebody touches the map, or while `aside` is set.
+ */
+export function Sheet({ scene, label, children, footer, full = false, yields = false, aside = false, view }: { scene: CityScene; label: string; children: ReactNode; footer?: ReactNode; full?: boolean; yields?: boolean; aside?: boolean; view: string }) {
   const sheet = useRef<HTMLElement>(null);
   const [snap, setSnap] = useState<Snap>("middle");
   const [pulled, setPulled] = useState<number | null>(null);
   const start = useRef({ y: 0, moved: false });
   // Something new should be seen, even if the sheet was pushed down before.
   useEffect(() => setSnap("middle"), [view]);
+  useEffect(() => { if (aside) setSnap("low"); }, [aside]);
+  useEffect(() => {
+    if (!yields) return;
+    const canvas = document.querySelector(".city canvas")!;
+    // Only once the finger is lifted, so that the map doesn't shift under it.
+    const lower = () => setSnap("low");
+    const moved = () => addEventListener("pointerup", lower, { once: true });
+    canvas.addEventListener("moved", moved);
+    return () => { canvas.removeEventListener("moved", moved); removeEventListener("pointerup", lower); };
+  }, [yields]);
 
   const measure = useCallback(() => {
     const box = sheet.current?.getBoundingClientRect();
@@ -66,17 +79,57 @@ export function Sheet({ scene, label, children, footer, full = false, view }: { 
   }, [scene, measure]);
 
   const next: Record<Snap, [Snap, Snap]> = { low: ["low", "middle"], middle: ["low", "high"], high: ["middle", "high"] };
+  const letGo = (by: number) => { setPulled(null); if (by > 45) setSnap((now) => next[now][0]); else if (by < -30) setSnap((now) => next[now][1]); };
+
+  // The whole sheet can be pulled, not only its handle. A finger still scrolls the content, unless there is nothing above it.
+  const latest = useRef({ snap, letGo });
+  latest.current = { snap, letGo };
+  useEffect(() => {
+    const box = sheet.current!;
+    let from: { x: number; y: number } | null = null;
+    let by: number | null = null;
+    const down = (event: TouchEvent) => {
+      by = null;
+      const target = event.target as Element;
+      const taken = event.touches.length > 1 || innerWidth >= 760 || box.classList.contains("full") || target.closest(".handle, .slide, input, .lane");
+      from = taken ? null : { x: event.touches[0].clientX, y: event.touches[0].clientY };
+    };
+    const move = (event: TouchEvent) => {
+      if (!from) return;
+      const x = event.touches[0].clientX - from.x, y = event.touches[0].clientY - from.y;
+      if (by === null) {
+        if (Math.hypot(x, y) < 6) return;
+        const content = box.querySelector(".content")!;
+        const pulls = Math.abs(y) > Math.abs(x) && (latest.current.snap === "low" || (y > 0 && content.scrollTop <= 0));
+        if (!pulls) { from = null; return; }
+      }
+      // Otherwise the browser would scroll, or reload the page.
+      if (event.cancelable) event.preventDefault();
+      by = y;
+      setPulled(y);
+    };
+    const up = (event: TouchEvent) => {
+      if (by !== null) { if (event.type === "touchend") latest.current.letGo(by); else setPulled(null); }
+      from = by = null;
+    };
+    box.addEventListener("touchstart", down, { passive: true });
+    box.addEventListener("touchmove", move, { passive: false });
+    box.addEventListener("touchend", up);
+    box.addEventListener("touchcancel", up);
+    return () => { box.removeEventListener("touchstart", down); box.removeEventListener("touchmove", move); box.removeEventListener("touchend", up); box.removeEventListener("touchcancel", up); };
+  }, []);
+
   return (
     <section ref={sheet} className={`sheet ${snap}${pulled !== null ? " held" : ""}${full ? " full" : ""}`} style={{ "--pulled": `${Math.max(0, pulled ?? 0)}px` } as React.CSSProperties} aria-label={label} onTransitionEnd={(event) => event.target === event.currentTarget && measure()}>
       <button
         type="button" className="handle" aria-label={snap === "low" ? "Show more" : "Show less"} aria-expanded={snap !== "low"}
         onPointerDown={(event: PointerEvent<HTMLButtonElement>) => { start.current = { y: event.clientY, moved: false }; setPulled(0); event.currentTarget.setPointerCapture(event.pointerId); }}
         onPointerMove={(event) => { if (pulled === null) return; const by = event.clientY - start.current.y; if (Math.abs(by) > 5) start.current.moved = true; setPulled(by); }}
-        onPointerUp={() => { const by = pulled ?? 0; setPulled(null); if (by > 45) setSnap(next[snap][0]); else if (by < -30) setSnap(next[snap][1]); }}
+        onPointerUp={() => letGo(pulled ?? 0)}
         onPointerCancel={() => setPulled(null)}
         onClick={() => { if (!start.current.moved) setSnap(snap === "low" ? "middle" : "low"); start.current.moved = false; }}
-      ><i /></button>
-      <div className="content" key={view}>{children}</div>
+      ><i />{yields && <span>{snap === "low" ? "Show the controls" : "Show the map"}</span>}</button>
+      <div className="content" key={view} onClick={() => snap === "low" && setSnap("middle")}>{children}</div>
       {footer && <div className="footer">{footer}</div>}
     </section>
   );
