@@ -82,6 +82,18 @@ public class AccountService {
     return row.map(r -> new SignedIn(r.id(), r.email(), r.name(), r.role()));
   }
 
+  /** Who somebody is now, whatever their session says. */
+  public Optional<SignedIn> find(UUID id) {
+    return jdbc.sql("select id, email, name, role from accounts where id = :id")
+        .param("id", id)
+        .query(SignedIn.class)
+        .optional();
+  }
+
+  public Optional<SignedIn> find(String email) {
+    return row(email).map(r -> new SignedIn(r.id(), r.email(), r.name(), r.role()));
+  }
+
   private Optional<Row> row(String email) {
     return jdbc.sql(
             "select id, email, name, password_hash, role from accounts where lower(email) = lower(:email)")

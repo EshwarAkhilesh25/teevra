@@ -75,6 +75,13 @@ public class Conditions {
     peers.publish(Signal.Type.SETTINGS, Map.of());
   }
 
+  /** Back to an ordinary day, with as many passengers as the drivers can serve. */
+  public void reset(int maxDrivers) {
+    int drivers = Math.min(1200, maxDrivers);
+    jdbc.sql("delete from closed_streets").update();
+    change(new Settings(drivers, BigDecimal.valueOf(Math.max(1, drivers / 150)), false, false));
+  }
+
   public void close(int street, boolean closed) {
     jdbc.sql(
             closed

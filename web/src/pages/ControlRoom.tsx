@@ -60,7 +60,7 @@ export function ControlRoom({ setLab, ...shared }: Shared & { setLab: (lab: Lab)
       <Sheet scene={scene} label="Controls" view="control">
         <div className="parts" role="tablist" aria-label="Control room">{PARTS.map((name) => <button key={name} role="tab" aria-selected={part === name} onClick={() => setPart(name)}>{name}</button>)}</div>
         <div role="tabpanel" aria-label={part} key={part} className="part">
-          {part === "Levers" && <Levers settings={conditions.settings} closed={closed!} closing={closing} setClosing={setClosing} />}
+          {part === "Levers" && <Levers most={lab?.maxDrivers ?? 3000} settings={conditions.settings} closed={closed!} closing={closing} setClosing={setClosing} />}
           {part === "Waiting" && <Waiting report={report} />}
           {part === "Servers" && <Servers report={report} lab={lab} setLab={setLab} colors={known.current} current={server} roundTrip={roundTrip} />}
         </div>
@@ -73,7 +73,7 @@ export function ControlRoom({ setLab, ...shared }: Shared & { setLab: (lab: Lab)
 
 const Figure = ({ name, value }: { name: string; value: string }) => <div><dt>{name}</dt><dd><Roll text={value} /></dd></div>;
 
-function Levers({ settings, closed, closing, setClosing }: { settings: Settings; closed: number[]; closing: boolean; setClosing: (closing: boolean) => void }) {
+function Levers({ most, settings, closed, closing, setClosing }: { most: number; settings: Settings; closed: number[]; closing: boolean; setClosing: (closing: boolean) => void }) {
   const [draft, setDraft] = useState(settings);
   const timer = useRef(0);
   const touched = useRef(0);
@@ -95,7 +95,7 @@ function Levers({ settings, closed, closing, setClosing }: { settings: Settings;
       </div>
       {closing && <p className="hint" role="status">Now press a street or a bridge on the map. Press it again to open it.</p>}
       {closed.length > 0 && <p>{closed.length} {closed.length === 1 ? "street is" : "streets are"} closed. <Button className="plain" onPress={async () => { for (const street of closed) await call("PUT", `/control/streets/${street}`, { closed: false }); }}>Open {closed.length === 1 ? "it" : "all"}</Button></p>}
-      <label>Drivers <output><Roll text={draft.drivers.toLocaleString("en-IN")} /></output><input type="range" min={100} max={3000} step={100} value={draft.drivers} style={{ "--at": (draft.drivers - 100) / 2900 } as React.CSSProperties} onChange={(event) => change({ drivers: Number(event.target.value) })} /></label>
+      <label>Drivers <output><Roll text={draft.drivers.toLocaleString("en-IN")} /></output><input type="range" min={100} max={most} step={100} value={draft.drivers} style={{ "--at": (draft.drivers - 100) / (most - 100) } as React.CSSProperties} onChange={(event) => change({ drivers: Number(event.target.value) })} /></label>
       <label>New passengers per second <output><Roll text={String(draft.demand)} /></output><input type="range" min={0} max={30} step={1} value={draft.demand} style={{ "--at": draft.demand / 30 } as React.CSSProperties} onChange={(event) => change({ demand: Number(event.target.value) })} /></label>
       <p className="soft">Glowing towers on the map show where prices rise.</p>
     </div>
@@ -119,13 +119,14 @@ function Waiting({ report }: { report: Report }) {
 }
 
 function Servers({ report, lab, setLab, colors, current, roundTrip }: { report: Report; lab: Lab | null; setLab: (lab: Lab) => void; colors: string[]; current: string; roundTrip: number | null }) {
-  const inLab = lab !== null;
+  // The hosted demo has demo accounts, but no servers that visitors may crash.
+  const inLab = !!lab?.servers.length;
   useEffect(() => {
     if (!inLab) return;
     const timer = setInterval(() => call<Lab>("GET", "/lab").then(setLab, () => {}), 1000);
     return () => clearInterval(timer);
   }, [inLab, setLab]);
-  const list = lab?.servers ?? report.servers.map((name) => ({ name, running: true }));
+  const list = inLab ? lab!.servers : report.servers.map((name) => ({ name, running: true }));
   const running = list.filter((server) => server.running).length;
   const { audit } = report;
   const mistakes = audit.doubleBooked + audit.disagreeing + audit.outOfOrder;
@@ -138,7 +139,7 @@ function Servers({ report, lab, setLab, colors, current, roundTrip }: { report: 
           return (
             <li key={server.name} className={server.running ? `zone-${Math.max(0, colors.indexOf(server.name)) % 5}` : "off"}>
               <i /><span><b>{server.name}</b><small>{!server.running ? "Stopped" : `${zones} of ${report.zones.length} zones`}{server.name === current && server.running && ", yours"}</small></span>
-              {lab && <Button className="button small quiet" disabled={server.running && running === 1} onPress={() => { buzz(80); return call("PUT", `/lab/servers/${i}`, { running: !server.running }); }}>{server.running ? "Crash" : "Start"}</Button>}
+              {inLab && <Button className="button small quiet" disabled={server.running && running === 1} onPress={() => { buzz(80); return call("PUT", `/lab/servers/${i}`, { running: !server.running }); }}>{server.running ? "Crash" : "Start"}</Button>}
             </li>
           );
         })}

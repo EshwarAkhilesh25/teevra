@@ -3,6 +3,7 @@ package com.eshwarakhilesh.teevra.live;
 import com.eshwarakhilesh.teevra.TeevraProperties;
 import com.eshwarakhilesh.teevra.accounts.Role;
 import com.eshwarakhilesh.teevra.accounts.SignedIn;
+import com.eshwarakhilesh.teevra.accounts.Tickets;
 import com.eshwarakhilesh.teevra.control.ControlService;
 import com.eshwarakhilesh.teevra.trips.Conditions;
 import com.eshwarakhilesh.teevra.trips.DriverService;
@@ -54,6 +55,7 @@ class LiveSocket extends TextWebSocketHandler {
   private final TripViews views;
   private final DriverService drivers;
   private final ControlService control;
+  private final Tickets tickets;
   private volatile Conditions.State shown;
 
   LiveSocket(
@@ -65,6 +67,7 @@ class LiveSocket extends TextWebSocketHandler {
       TripViews views,
       DriverService drivers,
       ControlService control,
+      Tickets tickets,
       Peers peers) {
     this.json = json;
     this.settings = settings;
@@ -74,6 +77,7 @@ class LiveSocket extends TextWebSocketHandler {
     this.views = views;
     this.drivers = drivers;
     this.control = control;
+    this.tickets = tickets;
     peers.onPositions(
         frame -> {
           BinaryMessage message = new BinaryMessage(frame);
@@ -105,13 +109,21 @@ class LiveSocket extends TextWebSocketHandler {
     }
   }
 
+  /** By the session cookie, or with a ticket if the page comes from another address. */
+  private SignedIn who(WebSocketSession session) {
+    if (session.getPrincipal() instanceof Authentication authentication
+        && authentication.getPrincipal() instanceof SignedIn signedIn) {
+      return signedIn;
+    }
+    String query = session.getUri() == null ? null : session.getUri().getQuery();
+    return query != null && query.startsWith("ticket=")
+        ? tickets.read(query.substring("ticket=".length())).orElse(null)
+        : null;
+  }
+
   @Override
   public void afterConnectionEstablished(WebSocketSession session) {
-    SignedIn user =
-        session.getPrincipal() instanceof Authentication authentication
-                && authentication.getPrincipal() instanceof SignedIn signedIn
-            ? signedIn
-            : null;
+    SignedIn user = who(session);
     Viewer viewer = new Viewer(session, user);
     if (user != null && user.role() == Role.DRIVER) {
       viewer.driver = drivers.find(user.id()).id();
@@ -214,15 +226,20 @@ class LiveSocket extends TextWebSocketHandler {
   @EnableWebSocket
   static class Setup implements WebSocketConfigurer {
     private final LiveSocket socket;
+    private final TeevraProperties settings;
 
-    Setup(LiveSocket socket) {
+    Setup(LiveSocket socket, TeevraProperties settings) {
       this.socket = socket;
+      this.settings = settings;
     }
 
-    /** Only pages from our own address may connect, which is the default and must stay so. */
+    /** Only our own pages may connect: those from this address, and from the ones in WEB_URLS. */
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-      registry.addHandler(socket, "/live");
+      var handler = registry.addHandler(socket, "/live");
+      if (!settings.webUrls().isEmpty()) {
+        handler.setAllowedOrigins(settings.webUrls().toArray(String[]::new));
+      }
     }
   }
 }

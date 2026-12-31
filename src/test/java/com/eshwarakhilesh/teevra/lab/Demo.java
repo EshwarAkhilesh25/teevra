@@ -1,30 +1,16 @@
 package com.eshwarakhilesh.teevra.lab;
 
-import com.eshwarakhilesh.teevra.accounts.AccountService;
-import com.eshwarakhilesh.teevra.accounts.Role;
-import com.eshwarakhilesh.teevra.accounts.SignedIn;
-import com.eshwarakhilesh.teevra.trips.DriverService;
 import java.io.IOException;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
-import java.util.List;
 
 /**
  * Three servers, a load balancer, a database and a whole city on your own machine: {@code
  * ./gradlew bootTestRun}, or run-demo.bat on Windows. All data is temporary.
  */
 public class Demo {
-  /** Accounts that anybody may use in the demo. */
-  record Guest(Role role, String name, String email, String password) {}
-
-  static final List<Guest> GUESTS =
-      List.of(
-          new Guest(Role.RIDER, "Asha", "asha@example.com", "demo-password"),
-          new Guest(Role.DRIVER, "Ravi", "ravi@example.com", "demo-password"),
-          new Guest(Role.CONTROLLER, "Meera", "meera@example.com", "demo-password"));
-
   /** Where a phone in the same network finds the demo, or null. */
   static volatile String phoneUrl;
 
@@ -35,7 +21,7 @@ public class Demo {
     Cluster cluster =
         new Cluster(
             network == null ? InetAddress.getLoopbackAddress() : new InetSocketAddress(0).getAddress(),
-            3, freePort(), "--teevra.lab=true");
+            3, freePort(), "--teevra.lab=true", "--teevra.demo-accounts=true");
     if (network != null) {
       phoneUrl = cluster.url().replace("localhost", network.getHostAddress());
     }
@@ -49,15 +35,6 @@ public class Demo {
                     // We are leaving anyway.
                   }
                 }));
-    for (Guest guest : GUESTS) {
-      SignedIn user =
-          cluster
-              .bean(AccountService.class)
-              .register(guest.email(), guest.name(), guest.password(), guest.role());
-      if (guest.role() == Role.DRIVER) {
-        cluster.bean(DriverService.class).create(user);
-      }
-    }
     System.out.printf(
         "%n  Teevra is running at %s%n%n  Create an account, or sign in with a demo account from the"
             + " sign-in page.%n%n",

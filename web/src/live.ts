@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { Conditions, DriverView, Report, Trip } from "./api";
+import { call, Refusal, type Conditions, type DriverView, type Report, type Trip } from "./api";
 import { type Car, readCars } from "./city/map";
 import type { CityEvent } from "./city/scene";
 
@@ -34,6 +34,7 @@ class Live {
   private watchers = new Set<() => void>();
   private retries = 0;
   private timer = 0;
+  private attempt = 0;
   private lastHeard = 0;
 
   constructor() {
@@ -62,7 +63,19 @@ class Live {
 
   private connect() {
     clearTimeout(this.timer);
-    const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/live`);
+    const { VITE_LIVE_URL: elsewhere } = import.meta.env;
+    if (!elsewhere) return this.open(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/live`);
+    // The browser doesn't send our cookie to another address, so we bring a ticket. Without an account there is none.
+    const attempt = ++this.attempt;
+    const current = (action: () => void) => attempt === this.attempt && action();
+    call<{ ticket: string }>("GET", "/session/ticket").then(
+      ({ ticket }) => current(() => this.open(`${elsewhere}?ticket=${ticket}`)),
+      (problem) => current(() => (problem instanceof Refusal && problem.status === 401 ? this.open(elsewhere) : this.lost())),
+    );
+  }
+
+  private open(url: string) {
+    const socket = new WebSocket(url);
     socket.binaryType = "arraybuffer";
     this.socket = socket;
     this.lastHeard = Date.now();

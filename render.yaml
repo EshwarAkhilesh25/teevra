@@ -1,0 +1,37 @@
+# Hosts the server and its database on Render. The web page is on Vercel, see web/vercel.json.
+services:
+  - type: web
+    name: teevra-eshwar
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /actuator/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase: { name: teevra-db, property: connectionString }
+      - key: CLUSTER_SECRET
+        generateValue: true
+      - key: WEB_URLS
+        value: https://teevra-eshwar.vercel.app,https://teevra-eshwar.onrender.com
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: DEMO_ACCOUNTS
+        value: "true"
+      # A free server has a tenth of a processor and 512 MB of memory.
+      - key: MAX_DRIVERS
+        value: "600"
+      - key: DB_POOL_SIZE
+        value: "6"
+      - key: ENDPOINTS
+        value: health
+      - key: JAVA_TOOL_OPTIONS
+        value: >-
+          -Xmx200m -Xss512k -XX:MaxMetaspaceSize=130m -XX:ReservedCodeCacheSize=48m
+          -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+databases:
+  - name: teevra-db
+    plan: free
+    region: singapore
+    postgresMajorVersion: "16"
+    ipAllowList: []

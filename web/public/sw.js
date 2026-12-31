@@ -9,8 +9,8 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(caches.keys().then((names) => Promise.all(names.filter((name) => name !== CACHE).map((name) => caches.delete(name)))).then(() => self.clients.claim()));
 });
 
-const keep = async (request, response) => {
-  if (response.ok) (await caches.open(CACHE)).put(request, response.clone());
+const keep = async (request, response, type = "") => {
+  if (response.ok && response.headers.get("Content-Type")?.includes(type)) (await caches.open(CACHE)).put(request, response.clone());
   return response;
 };
 
@@ -21,7 +21,7 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     event.respondWith(fetch(request).then((response) => keep("/", response), () => caches.match("/")));
   } else if (url.pathname === "/api/city") {
-    event.respondWith(fetch(request).then((response) => keep(request, response), () => caches.match(request)));
+    event.respondWith(fetch(request).then((response) => keep(request, response, "json"), () => caches.match(request)));
   } else if (url.pathname.startsWith("/assets/")) {
     // Their names change with their contents, so an old copy is never wrong.
     event.respondWith(caches.match(request).then((found) => found ?? fetch(request).then((response) => keep(request, response))));

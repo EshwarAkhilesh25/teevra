@@ -1,6 +1,7 @@
 package com.eshwarakhilesh.teevra.accounts;
 
 import com.eshwarakhilesh.teevra.trips.DriverService;
+import com.eshwarakhilesh.teevra.shared.Problem;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -11,6 +12,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -60,15 +62,23 @@ class AccountController {
     }
   }
 
+  record Ticket(String ticket) {}
+
   private final AccountService accounts;
   private final DriverService drivers;
   private final SecurityContextRepository contexts;
+  private final Tickets tickets;
+  private final ObjectProvider<Guests.Invitation> shared;
 
   AccountController(
-      AccountService accounts, DriverService drivers, SecurityContextRepository contexts) {
+      AccountService accounts, DriverService drivers, SecurityContextRepository contexts,
+      Tickets tickets,
+      ObjectProvider<Guests.Invitation> shared) {
     this.accounts = accounts;
     this.drivers = drivers;
     this.contexts = contexts;
+    this.tickets = tickets;
+    this.shared = shared;
   }
 
   @PostMapping("/api/accounts")
@@ -102,12 +112,22 @@ class AccountController {
     return Me.of(user);
   }
 
+  /** For the live connection, if it goes to another address than this page. See Tickets. */
+  @GetMapping("/api/session/ticket")
+  Ticket ticket(@AuthenticationPrincipal SignedIn user) {
+    return new Ticket(tickets.issue(user));
+  }
+
   @PutMapping("/api/session")
   Me rename(
       @AuthenticationPrincipal SignedIn user,
       @Valid @RequestBody NewName body,
       HttpServletRequest request,
       HttpServletResponse response) {
+    // Only where strangers share them. In the local demo they belong to one person.
+    if (shared.getIfAvailable() != null && Guests.includes(user)) {
+      throw Problem.forbidden("Everybody uses this demo account, so its name stays as it is");
+    }
     SignedIn renamed = accounts.rename(user, body.name());
     drivers.rename(renamed.id(), renamed.name());
     return enter(renamed, request, response);

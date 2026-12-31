@@ -96,13 +96,28 @@ docker compose exec database psql -U teevra -c \
 |---|---|---|
 | `DB_PASSWORD` | required | Database password |
 | `CLUSTER_SECRET` | required | Lets servers recognise each other |
+| `DATABASE_URL` | none | Address, user and password in one, `postgresql://user:password@host/name`. Replaces the three others |
 | `DB_URL`, `DB_USERNAME` | `…localhost:5432/teevra`, `teevra` | Database address and user |
 | `SERVER_NAME` | host name | Must be different for each server |
 | `SERVER_URL` | `http://localhost:8080` | Where the other servers reach this one |
 | `SIMULATION` | `true` | Simulated drivers and passengers. They also move the cars of real drivers |
+| `WEB_URLS` | none | If the page is hosted elsewhere: its addresses, separated by commas |
+| `DEMO_ACCOUNTS` | `false` | Creates and shows accounts that anybody may use |
+| `MAX_DRIVERS` | `3000` | The most simulated drivers that the control room may ask for |
 | `COOKIE_SECURE` | `false` | Set to `true` when served over HTTPS |
 
 Phones can install Teevra as an app where it is served over HTTPS. Your load balancer must not pass on `/internal/` and `/actuator/`, see [nginx.conf](nginx.conf).
+
+## Put it on the internet
+
+The page can live on Vercel and the server with its database on Render:
+
+1. **Render:** choose *New*, then *Blueprint*, and pick this repository. [render.yaml](render.yaml) describes the server and the database.
+2. **Vercel:** import this repository and set the *Root Directory* to `web`. [web/vercel.json](web/vercel.json) does the rest.
+
+If Render or Vercel give you other addresses than `teevra-eshwar`, change them in both files. Requests go through Vercel, so the session cookie stays with the page. Vercel doesn't pass on WebSockets, so the live connection goes straight to the server. The browser sends no cookie there, so the page brings a signed ticket that is valid for 30 seconds.
+
+A free server sleeps when nobody uses it, and needs a few minutes to wake up.
 
 ## Tests
 
@@ -110,7 +125,7 @@ Phones can install Teevra as an app where it is served over HTTPS. Your load bal
 ./gradlew build
 ```
 
-36 tests: 25 in Java and 11 in TypeScript. They start real servers with a real PostgreSQL, and nothing is mocked. Among them:
+40 tests: 29 in Java and 11 in TypeScript. They start real servers with a real PostgreSQL, and nothing is mocked. Among them:
 
 - routes compared with the simplest algorithm that is certainly right, for hundreds of random pairs
 - assignments compared with trying every combination

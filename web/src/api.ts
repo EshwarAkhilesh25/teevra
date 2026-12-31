@@ -26,7 +26,10 @@ export async function call<T = void>(method: string, path: string, body?: unknow
     return call(method, path, body, true);
   }
   const text = await response.text();
-  const answer = text && response.headers.get("Content-Type")?.includes("json") ? JSON.parse(text) : null;
+  const isJson = response.headers.get("Content-Type")?.includes("json");
+  // A host may answer in place of a server that is still waking up, with a page of its own.
+  if (response.ok && text && !isJson) throw new Refusal(0, "Teevra is still waking up. Try again in a minute.");
+  const answer = text && isJson ? JSON.parse(text) : null;
   if (!response.ok) throw new Refusal(response.status, answer?.detail ?? "Something went wrong. Try again.", answer?.fields);
   return answer as T;
 }
@@ -56,4 +59,4 @@ export type Report = {
   matching: { rounds: number; seconds: number; simpleSeconds: number; slowestMillis: number };
   audit: { doubleBooked: number; disagreeing: number; outOfOrder: number };
 };
-export type Lab = { servers: { name: string; running: boolean }[]; accounts: { role: Role; name: string; email: string; password: string }[]; phoneUrl: string | null };
+export type Lab = { servers: { name: string; running: boolean }[]; accounts: { role: Role; name: string; email: string; password: string }[]; phoneUrl: string | null; maxDrivers?: number };

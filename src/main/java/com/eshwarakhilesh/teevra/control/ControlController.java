@@ -1,5 +1,6 @@
 package com.eshwarakhilesh.teevra.control;
 
+import com.eshwarakhilesh.teevra.TeevraProperties;
 import com.eshwarakhilesh.teevra.city.CityMap;
 import com.eshwarakhilesh.teevra.control.ControlService.Report;
 import com.eshwarakhilesh.teevra.shared.Problem;
@@ -35,11 +36,13 @@ class ControlController {
   private final Conditions conditions;
   private final ControlService control;
   private final CityMap city;
+  private final TeevraProperties settings;
 
-  ControlController(Conditions conditions, ControlService control, CityMap city) {
+  ControlController(Conditions conditions, ControlService control, CityMap city, TeevraProperties settings) {
     this.conditions = conditions;
     this.control = control;
     this.city = city;
+    this.settings = settings;
   }
 
   @GetMapping
@@ -50,6 +53,10 @@ class ControlController {
   @PutMapping("/settings")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void change(@Valid @RequestBody Change body) {
+    if (body.drivers() > settings.maxDrivers()) {
+      throw Problem.conflict(
+          "This server is small. It has room for %d drivers.".formatted(settings.maxDrivers()));
+    }
     conditions.change(
         new Settings(body.drivers(), body.demand(), body.rushHour(), body.rain()));
   }

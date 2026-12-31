@@ -102,11 +102,16 @@ public class Browser implements AutoCloseable {
 
   /** Opens the live connection, or opens it again after it was lost. */
   public Browser watch() {
+    return watch(base, "");
+  }
+
+  /** The same from a page at another address. */
+  public Browser watch(String origin, String query) {
     socket =
         http.newWebSocketBuilder()
-            .header("Origin", base)
+            .header("Origin", origin)
             .connectTimeout(Duration.ofSeconds(5))
-            .buildAsync(URI.create(base.replace("http", "ws") + "/live"), new Listener())
+            .buildAsync(URI.create(base.replace("http", "ws") + "/live" + query), new Listener())
             .join();
     return this;
   }

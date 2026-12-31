@@ -22,6 +22,12 @@ import { Mark, Tabs } from "./ui/Shell";
 const HOME: Record<Role, string> = { RIDER: "/ride", DRIVER: "/drive", CONTROLLER: "/control" };
 const PAGES: Record<Role, RegExp> = { RIDER: /^\/(ride(\/(search|map|options))?|trips(\/[\w-]+)?|account)$/, DRIVER: /^\/(drive|earnings|account)$/, CONTROLLER: /^\/(control|account)$/ };
 
+function Loading() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { const timer = setTimeout(() => setSlow(true), 5000); return () => clearTimeout(timer); }, []);
+  return <div className="loading" role="status"><Mark />{slow ? <p>The server is waking up. This can take a minute or two.</p> : <span className="hidden">Teevra is opening</span>}</div>;
+}
+
 function App() {
   const path = usePath();
   const [me, setMe] = useState<Me | null | undefined>(undefined);
@@ -54,7 +60,7 @@ function App() {
   const right = me ? (PAGES[me.role].test(path) ? path : HOME[me.role]) : ["/", "/sign-in", "/register"].includes(path) ? path : "/sign-in";
   useEffect(() => { if (me !== undefined && !handbook && right !== path) go(right, true); }, [me, handbook, right, path]);
 
-  if (me === undefined || !city) return <div className="loading" role="status"><Mark /><span className="hidden">Teevra is opening</span></div>;
+  if (me === undefined || !city) return <Loading />;
   if (handbook) return <Handbook me={me} />;
   const shared = { path: right, city, listen, leave, lab, setMe };
   return (

@@ -1,6 +1,7 @@
 package com.eshwarakhilesh.teevra;
 
 import java.time.Duration;
+import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /** The settings are explained in application.properties. */
@@ -14,4 +15,6 @@ public record TeevraProperties(
     Duration leaseTime,
     Duration offerTime,
     int maxSignInAttempts,
-    Duration signInWindow) {}
+    Duration signInWindow,
+    List<String> webUrls,
+    int maxDrivers) {}

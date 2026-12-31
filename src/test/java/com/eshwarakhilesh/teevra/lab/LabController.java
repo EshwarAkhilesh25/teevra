@@ -1,5 +1,6 @@
 package com.eshwarakhilesh.teevra.lab;
 
+import com.eshwarakhilesh.teevra.accounts.Guests;
 import com.eshwarakhilesh.teevra.accounts.Role;
 import com.eshwarakhilesh.teevra.accounts.SignedIn;
 import com.eshwarakhilesh.teevra.shared.Problem;
@@ -20,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/lab")
 @ConditionalOnProperty("teevra.lab")
 class LabController {
-  record State(List<Cluster.Status> servers, List<Demo.Guest> accounts, String phoneUrl) {}
+  record State(List<Cluster.Status> servers, List<Guests.Guest> accounts, String phoneUrl) {}
 
   record Switch(boolean running) {}
 
@@ -32,7 +33,7 @@ class LabController {
 
   @GetMapping
   State state() {
-    return new State(cluster.status(), Demo.GUESTS, Demo.phoneUrl);
+    return new State(cluster.status(), Guests.ALL, Demo.phoneUrl);
   }
 
   @PutMapping("/servers/{index}")
